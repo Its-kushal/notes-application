@@ -1,4 +1,5 @@
 import 'package:sqflite_sqlcipher/sqflite.dart';
+
 import '../../../core/database/app_database.dart';
 import '../domain/app_settings.dart';
 
@@ -34,21 +35,19 @@ class SqlSettingsRepository implements SettingsRepository {
     final map = settings.toMap();
     await _db.transaction((txn) async {
       for (final entry in map.entries) {
-        await txn.insert(
-          'app_settings',
-          {'key': entry.key, 'value': entry.value},
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+        await txn.insert('app_settings', {
+          'key': entry.key,
+          'value': entry.value,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
     });
   }
 
   @override
   Future<void> updateSetting(String key, String value) async {
-    await _db.insert(
-      'app_settings',
-      {'key': key, 'value': value},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await _db.insert('app_settings', {
+      'key': key,
+      'value': value,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 }

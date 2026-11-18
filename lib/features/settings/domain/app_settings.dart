@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../notes/domain/note_sort.dart';
 
 /// Domain entity representing persistent user preferences and app settings.
@@ -12,6 +13,7 @@ class AppSettings {
   final int trashRetentionDays;
   final bool firstRunDone;
   final int? firstRunAt;
+  final String lockedNotesLayout;
 
   const AppSettings({
     this.themeMode = ThemeMode.system,
@@ -23,6 +25,7 @@ class AppSettings {
     this.trashRetentionDays = 30,
     this.firstRunDone = false,
     this.firstRunAt,
+    this.lockedNotesLayout = 'list',
   });
 
   AppSettings copyWith({
@@ -35,6 +38,7 @@ class AppSettings {
     int? trashRetentionDays,
     bool? firstRunDone,
     int? firstRunAt,
+    String? lockedNotesLayout,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -46,6 +50,7 @@ class AppSettings {
       trashRetentionDays: trashRetentionDays ?? this.trashRetentionDays,
       firstRunDone: firstRunDone ?? this.firstRunDone,
       firstRunAt: firstRunAt ?? this.firstRunAt,
+      lockedNotesLayout: lockedNotesLayout ?? this.lockedNotesLayout,
     );
   }
 
@@ -59,6 +64,7 @@ class AppSettings {
   static const String keyTrashRetentionDays = 'trash_retention_days';
   static const String keyFirstRunDone = 'first_run_done';
   static const String keyFirstRunAt = 'first_run_at';
+  static const String keyLockedNotesLayout = 'locked_notes_layout';
 
   Map<String, String> toMap() {
     final map = {
@@ -70,6 +76,7 @@ class AppSettings {
       keyShowWordCount: showWordCount ? '1' : '0',
       keyTrashRetentionDays: trashRetentionDays.toString(),
       keyFirstRunDone: firstRunDone ? '1' : '0',
+      keyLockedNotesLayout: lockedNotesLayout,
     };
     if (firstRunAt != null) {
       map[keyFirstRunAt] = firstRunAt.toString();
@@ -111,7 +118,10 @@ class AppSettings {
     final showWords = (map[keyShowWordCount] ?? '1') == '1';
     final retention = int.tryParse(map[keyTrashRetentionDays] ?? '30') ?? 30;
     final firstDone = (map[keyFirstRunDone] ?? '0') == '1';
-    final firstAt = map[keyFirstRunAt] != null ? int.tryParse(map[keyFirstRunAt]!) : null;
+    final firstAt = map[keyFirstRunAt] != null
+        ? int.tryParse(map[keyFirstRunAt]!)
+        : null;
+    final lockedLayout = map[keyLockedNotesLayout] ?? 'list';
 
     return AppSettings(
       themeMode: theme,
@@ -123,6 +133,7 @@ class AppSettings {
       trashRetentionDays: retention,
       firstRunDone: firstDone,
       firstRunAt: firstAt,
+      lockedNotesLayout: lockedLayout,
     );
   }
 }

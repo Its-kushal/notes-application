@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+
 import '../../../../core/theme/theme_cache_service.dart';
 import '../../../notes/domain/note_sort.dart';
 import '../../../notes/presentation/controllers/notes_providers.dart';
@@ -37,6 +38,7 @@ class AppSettingsNotifier extends ChangeNotifier {
 
   AppSettings get settings => _settings;
   bool get isLoaded => _isLoaded;
+  String get lockedNotesLayout => _settings.lockedNotesLayout;
 
   Future<void> loadSettings() async {
     try {
@@ -70,25 +72,37 @@ class AppSettingsNotifier extends ChangeNotifier {
   Future<void> setDefaultSortField(NoteSortField field) async {
     _settings = _settings.copyWith(defaultSortField: field);
     notifyListeners();
-    await _repository.updateSetting(AppSettings.keyDefaultSortField, field.name);
+    await _repository.updateSetting(
+      AppSettings.keyDefaultSortField,
+      field.name,
+    );
   }
 
   Future<void> setDefaultSortOrder(NoteSortOrder order) async {
     _settings = _settings.copyWith(defaultSortOrder: order);
     notifyListeners();
-    await _repository.updateSetting(AppSettings.keyDefaultSortOrder, order.name);
+    await _repository.updateSetting(
+      AppSettings.keyDefaultSortOrder,
+      order.name,
+    );
   }
 
   Future<void> setShowTimestamps(bool show) async {
     _settings = _settings.copyWith(showTimestamps: show);
     notifyListeners();
-    await _repository.updateSetting(AppSettings.keyShowTimestamps, show ? '1' : '0');
+    await _repository.updateSetting(
+      AppSettings.keyShowTimestamps,
+      show ? '1' : '0',
+    );
   }
 
   Future<void> setShowWordCount(bool show) async {
     _settings = _settings.copyWith(showWordCount: show);
     notifyListeners();
-    await _repository.updateSetting(AppSettings.keyShowWordCount, show ? '1' : '0');
+    await _repository.updateSetting(
+      AppSettings.keyShowWordCount,
+      show ? '1' : '0',
+    );
   }
 
   Future<void> setTrashRetentionDays(int days) async {
@@ -98,6 +112,17 @@ class AppSettingsNotifier extends ChangeNotifier {
       AppSettings.keyTrashRetentionDays,
       days.toString(),
     );
+  }
+
+  Future<void> setLockedNotesLayout(String layout) async {
+    _settings = _settings.copyWith(lockedNotesLayout: layout);
+    notifyListeners();
+    await _repository.updateSetting(AppSettings.keyLockedNotesLayout, layout);
+  }
+
+  Future<void> toggleLockedNotesLayout() async {
+    final nextLayout = _settings.lockedNotesLayout == 'grid' ? 'list' : 'grid';
+    await setLockedNotesLayout(nextLayout);
   }
 
   Future<void> completeFirstRun() async {
