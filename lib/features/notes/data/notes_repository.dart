@@ -1,13 +1,16 @@
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
+
 import 'package:cryptography/cryptography.dart';
 import 'package:sqflite_sqlcipher/sqflite.dart';
+
 import '../../../core/database/app_database.dart';
 import '../domain/checklist_item.dart';
 import '../domain/folder.dart';
 import '../domain/note.dart';
 import '../domain/note_sort.dart';
+import '../../locked_notes/domain/locked_note_header.dart';
 
 abstract class NotesRepository {
   Future<Note> insertNote(Note note);
@@ -75,7 +78,11 @@ abstract class NotesRepository {
   Future<void> deleteFolder(String id);
 
   // Locked Notes (M4)
-  Future<void> lockNote(String noteId, Uint8List vaultKey, {int? expectedUpdatedAt});
+  Future<void> lockNote(
+    String noteId,
+    Uint8List vaultKey, {
+    int? expectedUpdatedAt,
+  });
   Future<void> unlockNote(String noteId, Uint8List vaultKey);
   Future<void> updateLockedNoteContent({
     required String id,
@@ -87,6 +94,7 @@ abstract class NotesRepository {
     int? updatedAt,
   });
   Future<List<Note>> getLockedNotes(Uint8List vaultKey);
+  Future<List<LockedNoteHeader>> getLockedNoteHeaders(Uint8List vaultKey);
   Future<Note?> getLockedNoteById(String id, Uint8List vaultKey);
   Future<void> deleteLockedNotePermanently(String id);
 }
@@ -540,7 +548,11 @@ class SqlNotesRepository implements NotesRepository {
 
       int deletedCount = 0;
       for (final id in idsToDelete) {
-        deletedCount += await txn.delete('notes', where: 'id = ?', whereArgs: [id]);
+        deletedCount += await txn.delete(
+          'notes',
+          where: 'id = ?',
+          whereArgs: [id],
+        );
       }
       return deletedCount;
     });
@@ -558,12 +570,18 @@ class SqlNotesRepository implements NotesRepository {
   }
 
   @override
-  Future<void> lockNote(String noteId, Uint8List vaultKey, {int? expectedUpdatedAt}) async {
+  Future<void> lockNote(
+    String noteId,
+    Uint8List vaultKey, {
+    int? expectedUpdatedAt,
+  }) async {
     final note = await getNoteById(noteId);
     if (note == null || note.isLocked) return;
 
     if (expectedUpdatedAt != null && note.updatedAt != expectedUpdatedAt) {
-      throw StateError('Note was modified concurrently while locking. Please reload and try again.');
+      throw StateError(
+        'Note was modified concurrently while locking. Please reload and try again.',
+      );
     }
 
     final payload = jsonEncode({
@@ -608,14 +626,20 @@ class SqlNotesRepository implements NotesRepository {
         whereArgs: [noteId, note.updatedAt],
       );
       if (rowsUpdated == 0) {
-        throw StateError('Note was modified concurrently while locking. Please reload and try again.');
+        throw StateError(
+          'Note was modified concurrently while locking. Please reload and try again.',
+        );
       }
     });
   }
 
   @override
   Future<void> unlockNote(String noteId, Uint8List vaultKey) async {
-    final row = (await _db.query('notes', where: 'id = ?', whereArgs: [noteId])).firstOrNull;
+    final row = (await _db.query(
+      'notes',
+      where: 'id = ?',
+      whereArgs: [noteId],
+    )).firstOrNull;
     if (row == null || row['is_locked'] != 1) return;
 
     final cipherText = row['encrypted_payload'] as Uint8List;
@@ -639,7 +663,9 @@ class SqlNotesRepository implements NotesRepository {
 
     int count;
     if (isChecklistMode && checklistJson != null) {
-      count = ChecklistItem.calculateWordCount(ChecklistItem.parseList(checklistJson));
+      count = ChecklistItem.calculateWordCount(
+        ChecklistItem.parseList(checklistJson),
+      );
     } else {
       count = Note.calculateWordCount(body);
     }
@@ -677,7 +703,11 @@ class SqlNotesRepository implements NotesRepository {
     required Uint8List vaultKey,
     int? updatedAt,
   }) async {
-    final row = (await _db.query('notes', where: 'id = ?', whereArgs: [id])).firstOrNull;
+    final row = (await _db.query(
+      'notes',
+      where: 'id = ?',
+      whereArgs: [id],
+    )).firstOrNull;
     if (row == null || row['is_locked'] != 1) {
       throw StateError('Note with id $id does not exist or is not locked.');
     }
@@ -746,7 +776,8 @@ class SqlNotesRepository implements NotesRepository {
           aad: aad,
         );
 
-        final map = jsonDecode(utf8.decode(decryptedBytes)) as Map<String, dynamic>;
+        final map =
+            jsonDecode(utf8.decode(decryptedBytes)) as Map<String, dynamic>;
         final title = map['title'] as String? ?? '';
         final body = map['body'] as String? ?? '';
         final checklistJson = map['checklist_json'] as String?;
@@ -754,31 +785,35 @@ class SqlNotesRepository implements NotesRepository {
 
         int count;
         if (isChecklistMode && checklistJson != null) {
-          count = ChecklistItem.calculateWordCount(ChecklistItem.parseList(checklistJson));
+          count = ChecklistItem.calculateWordCount(
+            ChecklistItem.parseList(checklistJson),
+          );
         } else {
           count = Note.calculateWordCount(body);
         }
 
-        notes.add(Note(
-          id: id,
-          title: title,
-          body: body,
-          checklistJson: checklistJson,
-          isChecklistMode: isChecklistMode,
-          folderId: null,
-          colorLabel: 0,
-          isPinned: false,
-          isArchived: false,
-          isLocked: true,
-          trashedAt: null,
-          encryptedPayload: cipherText,
-          payloadIv: iv,
-          payloadTag: tag,
-          payloadFormatVersion: version,
-          createdAt: row['created_at'] as int,
-          updatedAt: row['updated_at'] as int,
-          wordCount: count,
-        ));
+        notes.add(
+          Note(
+            id: id,
+            title: title,
+            body: body,
+            checklistJson: checklistJson,
+            isChecklistMode: isChecklistMode,
+            folderId: null,
+            colorLabel: 0,
+            isPinned: false,
+            isArchived: false,
+            isLocked: true,
+            trashedAt: null,
+            encryptedPayload: cipherText,
+            payloadIv: iv,
+            payloadTag: tag,
+            payloadFormatVersion: version,
+            createdAt: row['created_at'] as int,
+            updatedAt: row['updated_at'] as int,
+            wordCount: count,
+          ),
+        );
       } catch (_) {
         // If single note decryption fails, omit it or keep list intact
       }
@@ -788,8 +823,60 @@ class SqlNotesRepository implements NotesRepository {
   }
 
   @override
+  Future<List<LockedNoteHeader>> getLockedNoteHeaders(
+    Uint8List vaultKey,
+  ) async {
+    final rows = await _db.query(
+      'notes',
+      where: 'is_locked = 1',
+      orderBy: 'updated_at DESC',
+    );
+
+    final aesGcm = AesGcm.with256bits();
+    final headers = <LockedNoteHeader>[];
+
+    for (final row in rows) {
+      try {
+        final id = row['id'] as String;
+        final cipherText = row['encrypted_payload'] as Uint8List;
+        final iv = row['payload_iv'] as Uint8List;
+        final tag = row['payload_tag'] as Uint8List;
+        final version = row['payload_format_version'] as int? ?? 1;
+        final aad = utf8.encode('$id:v$version');
+
+        final decryptedBytes = await aesGcm.decrypt(
+          SecretBox(cipherText, nonce: iv, mac: Mac(tag)),
+          secretKey: SecretKey(vaultKey),
+          aad: aad,
+        );
+
+        final map =
+            jsonDecode(utf8.decode(decryptedBytes)) as Map<String, dynamic>;
+        final title = map['title'] as String? ?? '';
+        final updatedAt = row['updated_at'] as int;
+
+        headers.add(
+          LockedNoteHeader(
+            id: id,
+            title: title,
+            updatedAt: DateTime.fromMillisecondsSinceEpoch(updatedAt),
+          ),
+        );
+      } catch (_) {
+        // If single note decryption fails, omit it
+      }
+    }
+
+    return headers;
+  }
+
+  @override
   Future<Note?> getLockedNoteById(String id, Uint8List vaultKey) async {
-    final rows = await _db.query('notes', where: 'id = ? AND is_locked = 1', whereArgs: [id]);
+    final rows = await _db.query(
+      'notes',
+      where: 'id = ? AND is_locked = 1',
+      whereArgs: [id],
+    );
     if (rows.isEmpty) return null;
 
     final row = rows.first;
@@ -814,7 +901,9 @@ class SqlNotesRepository implements NotesRepository {
 
     int count;
     if (isChecklistMode && checklistJson != null) {
-      count = ChecklistItem.calculateWordCount(ChecklistItem.parseList(checklistJson));
+      count = ChecklistItem.calculateWordCount(
+        ChecklistItem.parseList(checklistJson),
+      );
     } else {
       count = Note.calculateWordCount(body);
     }
@@ -843,6 +932,10 @@ class SqlNotesRepository implements NotesRepository {
 
   @override
   Future<void> deleteLockedNotePermanently(String id) async {
-    await _db.delete('notes', where: 'id = ? AND is_locked = 1', whereArgs: [id]);
+    await _db.delete(
+      'notes',
+      where: 'id = ? AND is_locked = 1',
+      whereArgs: [id],
+    );
   }
 }

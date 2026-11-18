@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ import 'package:leaflock/features/notes/data/notes_repository.dart';
 import 'package:leaflock/features/notes/domain/folder.dart';
 import 'package:leaflock/features/notes/domain/note.dart';
 import 'package:leaflock/features/notes/domain/note_sort.dart';
+import 'package:leaflock/features/locked_notes/domain/locked_note_header.dart';
 import 'package:leaflock/features/notes/presentation/controllers/notes_providers.dart';
 import 'package:leaflock/features/notes/presentation/screens/archive_screen.dart';
 import 'package:leaflock/features/notes/presentation/screens/note_editor_screen.dart';
@@ -96,9 +98,11 @@ class InMemoryNotesRepository implements NotesRepository {
     );
     final q = query.toLowerCase();
     return active
-        .where((n) =>
-            n.title.toLowerCase().contains(q) ||
-            n.body.toLowerCase().contains(q))
+        .where(
+          (n) =>
+              n.title.toLowerCase().contains(q) ||
+              n.body.toLowerCase().contains(q),
+        )
         .toList();
   }
 
@@ -165,7 +169,9 @@ class InMemoryNotesRepository implements NotesRepository {
   @override
   Future<int> purgeEmptyNotes() async {
     final countBefore = notes.length;
-    notes.removeWhere((n) => n.title.trim().isEmpty && n.body.trim().isEmpty && !n.isLocked);
+    notes.removeWhere(
+      (n) => n.title.trim().isEmpty && n.body.trim().isEmpty && !n.isLocked,
+    );
     return countBefore - notes.length;
   }
 
@@ -261,7 +267,11 @@ class InMemoryNotesRepository implements NotesRepository {
   }
 
   @override
-  Future<void> lockNote(String noteId, Uint8List vaultKey, {int? expectedUpdatedAt}) async {}
+  Future<void> lockNote(
+    String noteId,
+    Uint8List vaultKey, {
+    int? expectedUpdatedAt,
+  }) async {}
 
   @override
   Future<void> unlockNote(String noteId, Uint8List vaultKey) async {}
@@ -281,6 +291,11 @@ class InMemoryNotesRepository implements NotesRepository {
   Future<List<Note>> getLockedNotes(Uint8List vaultKey) async => [];
 
   @override
+  Future<List<LockedNoteHeader>> getLockedNoteHeaders(
+    Uint8List vaultKey,
+  ) async => [];
+
+  @override
   Future<Note?> getLockedNoteById(String id, Uint8List vaultKey) async => null;
 
   @override
@@ -297,128 +312,145 @@ void main() {
       repo = InMemoryNotesRepository();
     });
 
-    testWidgets('B1 Reproduction: Trashing a note from list does NOT update TrashScreen due to stale trashProvider', (tester) async {
-      final note = Note.create(title: 'Note to be trashed', body: 'Trash test');
-      repo.notes.add(note);
+    testWidgets(
+      'B1 Reproduction: Trashing a note from list does NOT update TrashScreen due to stale trashProvider',
+      (tester) async {
+        final note = Note.create(
+          title: 'Note to be trashed',
+          body: 'Trash test',
+        );
+        repo.notes.add(note);
 
-      final container = ProviderContainer(
-        overrides: [
-          notesRepositoryProvider.overrideWithValue(repo),
-        ],
-      );
+        final container = ProviderContainer(
+          overrides: [notesRepositoryProvider.overrideWithValue(repo)],
+        );
 
-      // Pre-read trashProvider so it initializes and caches empty list
-      container.read(trashProvider);
+        // Pre-read trashProvider so it initializes and caches empty list
+        container.read(trashProvider);
 
-      // Trash the note from notesListProvider
-      await container.read(notesListProvider).trashNote(note.id);
+        // Trash the note from notesListProvider
+        await container.read(notesListProvider).trashNote(note.id);
 
-      // Now pump TrashScreen using this container
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            theme: AppTheme.lightTheme,
-            home: const TrashScreen(),
+        // Now pump TrashScreen using this container
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const TrashScreen(),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // In current buggy code, TrashScreen will NOT show the trashed note because
-      // trashProvider loaded once in constructor and was never reloaded!
-      expect(find.text('Note to be trashed'), findsOneWidget,
-          reason: 'B1 bug: TrashScreen must show the newly trashed note');
-    });
+        // In current buggy code, TrashScreen will NOT show the trashed note because
+        // trashProvider loaded once in constructor and was never reloaded!
+        expect(
+          find.text('Note to be trashed'),
+          findsOneWidget,
+          reason: 'B1 bug: TrashScreen must show the newly trashed note',
+        );
+      },
+    );
 
-    testWidgets('B1 Reproduction: Archiving a note from list does NOT update ArchiveScreen due to stale archiveProvider', (tester) async {
-      final note = Note.create(title: 'Note to be archived', body: 'Archive test');
-      repo.notes.add(note);
+    testWidgets(
+      'B1 Reproduction: Archiving a note from list does NOT update ArchiveScreen due to stale archiveProvider',
+      (tester) async {
+        final note = Note.create(
+          title: 'Note to be archived',
+          body: 'Archive test',
+        );
+        repo.notes.add(note);
 
-      final container = ProviderContainer(
-        overrides: [
-          notesRepositoryProvider.overrideWithValue(repo),
-        ],
-      );
+        final container = ProviderContainer(
+          overrides: [notesRepositoryProvider.overrideWithValue(repo)],
+        );
 
-      // Pre-read archiveProvider so it initializes and caches empty list
-      container.read(archiveProvider);
+        // Pre-read archiveProvider so it initializes and caches empty list
+        container.read(archiveProvider);
 
-      // Archive the note from notesListProvider
-      await container.read(notesListProvider).archiveNote(note.id);
+        // Archive the note from notesListProvider
+        await container.read(notesListProvider).archiveNote(note.id);
 
-      // Now pump ArchiveScreen using this container
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            theme: AppTheme.lightTheme,
-            home: const ArchiveScreen(),
+        // Now pump ArchiveScreen using this container
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const ArchiveScreen(),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // In current buggy code, ArchiveScreen will NOT show the archived note because
-      // archiveProvider loaded once in constructor and was never reloaded!
-      expect(find.text('Note to be archived'), findsOneWidget,
-          reason: 'B1 bug: ArchiveScreen must show the newly archived note');
-    });
+        // In current buggy code, ArchiveScreen will NOT show the archived note because
+        // archiveProvider loaded once in constructor and was never reloaded!
+        expect(
+          find.text('Note to be archived'),
+          findsOneWidget,
+          reason: 'B1 bug: ArchiveScreen must show the newly archived note',
+        );
+      },
+    );
 
-    testWidgets('B2: Undo snackbar auto-dismisses after 5 seconds and new snackbar replaces old', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => Column(
-                children: [
-                  ElevatedButton(
-                    onPressed: () {
-                      AppSnackBar.show(
-                        context,
-                        message: 'Action 1',
-                        actionLabel: 'Undo',
-                        onAction: () {},
-                      );
-                    },
-                    child: const Text('Show Action 1'),
-                  ),
-                  ElevatedButton(
-                    onPressed: () {
-                      AppSnackBar.show(
-                        context,
-                        message: 'Action 2',
-                      );
-                    },
-                    child: const Text('Show Action 2'),
-                  ),
-                ],
+    testWidgets(
+      'B2: Undo snackbar auto-dismisses after 5 seconds and new snackbar replaces old',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => Column(
+                  children: [
+                    ElevatedButton(
+                      onPressed: () {
+                        AppSnackBar.show(
+                          context,
+                          message: 'Action 1',
+                          actionLabel: 'Undo',
+                          onAction: () {},
+                        );
+                      },
+                      child: const Text('Show Action 1'),
+                    ),
+                    ElevatedButton(
+                      onPressed: () {
+                        AppSnackBar.show(context, message: 'Action 2');
+                      },
+                      child: const Text('Show Action 2'),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      // Trigger snackbar 1
-      await tester.tap(find.text('Show Action 1'));
-      await tester.pump();
-      expect(find.text('Action 1'), findsOneWidget);
+        // Trigger snackbar 1
+        await tester.tap(find.text('Show Action 1'));
+        await tester.pump();
+        expect(find.text('Action 1'), findsOneWidget);
 
-      // Trigger snackbar 2: replaces snackbar 1 immediately
-      await tester.tap(find.text('Show Action 2'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Action 1'), findsNothing);
-      expect(find.text('Action 2'), findsOneWidget);
+        // Trigger snackbar 2: replaces snackbar 1 immediately
+        await tester.tap(find.text('Show Action 2'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.text('Action 1'), findsNothing);
+        expect(find.text('Action 2'), findsOneWidget);
 
-      // Advance 5 seconds so duration timer triggers dismissal
-      await tester.pump(const Duration(seconds: 5));
-      await tester.pumpAndSettle();
+        // Advance 5 seconds so duration timer triggers dismissal
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
 
-      // Auto-dismissed
-      expect(find.text('Action 2'), findsNothing,
-          reason: 'B2: SnackBar must auto-dismiss after 5 seconds');
-    });
+        // Auto-dismissed
+        expect(
+          find.text('Action 2'),
+          findsNothing,
+          reason: 'B2: SnackBar must auto-dismiss after 5 seconds',
+        );
+      },
+    );
 
     test('B5: Multi-select pin/unpin toggles: unpins if all selected are pinned, otherwise pins', () async {
       final note1 = Note.create(title: 'Note 1', isPinned: true);
@@ -477,29 +509,35 @@ void main() {
       expect(notifier.isSelectionMode, isFalse);
     });
 
-    testWidgets('Restore returns note to active list; Unarchive returns note to active list', (tester) async {
-      final note1 = Note.create(title: 'Trashed Note').copyWith(trashedAt: DateTime.now().millisecondsSinceEpoch);
-      final note2 = Note.create(title: 'Archived Note', isArchived: true);
-      repo.notes.addAll([note1, note2]);
+    testWidgets(
+      'Restore returns note to active list; Unarchive returns note to active list',
+      (tester) async {
+        final note1 = Note.create(title: 'Trashed Note')
+            .copyWith(trashedAt: DateTime.now().millisecondsSinceEpoch);
+        final note2 = Note.create(title: 'Archived Note', isArchived: true);
+        repo.notes.addAll([note1, note2]);
 
-      final container = ProviderContainer(
-        overrides: [notesRepositoryProvider.overrideWithValue(repo)],
-      );
+        final container = ProviderContainer(
+          overrides: [notesRepositoryProvider.overrideWithValue(repo)],
+        );
 
-      final listNotifier = container.read(notesListProvider);
-      await listNotifier.loadNotes();
-      expect(listNotifier.notes.isEmpty, isTrue);
+        final listNotifier = container.read(notesListProvider);
+        await listNotifier.loadNotes();
+        expect(listNotifier.notes.isEmpty, isTrue);
 
-      // Restore note1
-      await listNotifier.restoreNote(note1.id);
-      expect(listNotifier.notes.any((n) => n.id == note1.id), isTrue);
+        // Restore note1
+        await listNotifier.restoreNote(note1.id);
+        expect(listNotifier.notes.any((n) => n.id == note1.id), isTrue);
 
-      // Unarchive note2
-      await listNotifier.unarchiveNote(note2.id);
-      expect(listNotifier.notes.any((n) => n.id == note2.id), isTrue);
-    });
+        // Unarchive note2
+        await listNotifier.unarchiveNote(note2.id);
+        expect(listNotifier.notes.any((n) => n.id == note2.id), isTrue);
+      },
+    );
 
-    testWidgets('Revisit screen after changes (staleness regression)', (tester) async {
+    testWidgets('Revisit screen after changes (staleness regression)', (
+      tester,
+    ) async {
       final note1 = Note.create(title: 'First Trashed Note');
       repo.notes.add(note1);
 
@@ -513,7 +551,10 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: MaterialApp(theme: AppTheme.lightTheme, home: const TrashScreen()),
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const TrashScreen(),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -523,7 +564,10 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: MaterialApp(theme: AppTheme.lightTheme, home: const SizedBox.shrink()),
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const SizedBox.shrink(),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -537,7 +581,10 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: MaterialApp(theme: AppTheme.lightTheme, home: const TrashScreen()),
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const TrashScreen(),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -584,48 +631,62 @@ void main() {
       expect(notifier.notes.length, 2);
     });
 
-    testWidgets('Folder chips: no "No folder" chip; create, rename, delete leaves notes in All', (tester) async {
-      final folder = await repo.createFolder('Project Alpha');
-      final noteInFolder = Note.create(title: 'Alpha Note', folderId: folder.id);
-      final noteNoFolder = Note.create(title: 'Unassigned Note');
-      repo.notes.addAll([noteInFolder, noteNoFolder]);
+    testWidgets(
+      'Folder chips: no "No folder" chip; create, rename, delete leaves notes in All',
+      (tester) async {
+        final folder = await repo.createFolder('Project Alpha');
+        final noteInFolder = Note.create(
+          title: 'Alpha Note',
+          folderId: folder.id,
+        );
+        final noteNoFolder = Note.create(title: 'Unassigned Note');
+        repo.notes.addAll([noteInFolder, noteNoFolder]);
 
-      final container = ProviderContainer(
-        overrides: [notesRepositoryProvider.overrideWithValue(repo)],
-      );
+        final container = ProviderContainer(
+          overrides: [notesRepositoryProvider.overrideWithValue(repo)],
+        );
 
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(theme: AppTheme.lightTheme, home: const NotesListScreen()),
-        ),
-      );
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const NotesListScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      // "All" chip exists
-      expect(find.text('All'), findsOneWidget);
-      // "No folder" chip is ABSENT
-      expect(find.text('No folder'), findsNothing);
-      // Folder chip exists
-      expect(find.text('Project Alpha'), findsOneWidget);
+        // "All" chip exists
+        expect(find.text('All'), findsOneWidget);
+        // "No folder" chip is ABSENT
+        expect(find.text('No folder'), findsNothing);
+        // Folder chip exists
+        expect(find.text('Project Alpha'), findsOneWidget);
 
-      final notifier = container.read(notesListProvider);
-      // Rename folder
-      await notifier.renameFolder(folder.id, 'Project Beta');
-      await tester.pumpAndSettle();
-      expect(find.text('Project Beta'), findsOneWidget);
+        final notifier = container.read(notesListProvider);
+        // Rename folder
+        await notifier.renameFolder(folder.id, 'Project Beta');
+        await tester.pumpAndSettle();
+        expect(find.text('Project Beta'), findsOneWidget);
 
-      // Delete folder
-      await notifier.deleteFolder(folder.id);
-      await tester.pumpAndSettle();
+        // Delete folder
+        await notifier.deleteFolder(folder.id);
+        await tester.pumpAndSettle();
 
-      // Note still exists in All notes list
-      expect(find.text('Alpha Note'), findsOneWidget);
-      expect(find.text('Unassigned Note'), findsOneWidget);
-      expect(repo.notes.firstWhere((n) => n.id == noteInFolder.id).folderId, isNull);
-    });
+        // Note still exists in All notes list
+        expect(find.text('Alpha Note'), findsOneWidget);
+        expect(find.text('Unassigned Note'), findsOneWidget);
+        expect(
+          repo.notes.firstWhere((n) => n.id == noteInFolder.id).folderId,
+          isNull,
+        );
+      },
+    );
 
-    testWidgets('Selection mode: back button exits selection first', (tester) async {
+    testWidgets('Selection mode: back button exits selection first', (
+      tester,
+    ) async {
       final note1 = Note.create(title: 'Note 1');
       repo.notes.add(note1);
 
@@ -636,7 +697,10 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: MaterialApp(theme: AppTheme.lightTheme, home: const NotesListScreen()),
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const NotesListScreen(),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -648,7 +712,9 @@ void main() {
       expect(notifier.isSelectionMode, isTrue);
 
       // Trigger Android back via PopScope
-      final popScope = tester.widget<PopScope>(find.byWidgetPredicate((w) => w is PopScope));
+      final popScope = tester.widget<PopScope>(
+        find.byWidgetPredicate((w) => w is PopScope),
+      );
       expect(popScope.canPop, isFalse); // Blocks route pop while in selection
 
       // Simulate pop invocation
@@ -658,30 +724,36 @@ void main() {
       expect(notifier.isSelectionMode, isFalse);
     });
 
-    testWidgets('Editor and multi-select archive and trash with Undo snackbars', (tester) async {
-      final note = Note.create(title: 'Editor Note', body: 'Body');
-      repo.notes.add(note);
+    testWidgets(
+      'Editor and multi-select archive and trash with Undo snackbars',
+      (tester) async {
+        final note = Note.create(title: 'Editor Note', body: 'Body');
+        repo.notes.add(note);
 
-      final container = ProviderContainer(
-        overrides: [notesRepositoryProvider.overrideWithValue(repo)],
-      );
+        final container = ProviderContainer(
+          overrides: [notesRepositoryProvider.overrideWithValue(repo)],
+        );
 
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            theme: AppTheme.lightTheme,
-            home: NoteEditorScreen(note: note),
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: NoteEditorScreen(note: note),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Archive button in editor
-      await tester.tap(find.byTooltip('Archive'));
-      await tester.pumpAndSettle();
+        // Archive button in editor
+        await tester.tap(find.byTooltip('Archive'));
+        await tester.pumpAndSettle();
 
-      expect(repo.notes.firstWhere((n) => n.id == note.id).isArchived, isTrue);
-    });
+        expect(
+          repo.notes.firstWhere((n) => n.id == note.id).isArchived,
+          isTrue,
+        );
+      },
+    );
   });
 }

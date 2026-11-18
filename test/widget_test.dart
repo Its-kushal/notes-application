@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,7 @@ import 'package:leaflock/features/notes/data/notes_repository.dart';
 import 'package:leaflock/features/notes/domain/folder.dart';
 import 'package:leaflock/features/notes/domain/note.dart';
 import 'package:leaflock/features/notes/domain/note_sort.dart';
+import 'package:leaflock/features/locked_notes/domain/locked_note_header.dart';
 import 'package:leaflock/features/notes/presentation/controllers/notes_providers.dart';
 import 'package:leaflock/features/notes/presentation/screens/notes_list_screen.dart';
 import 'package:leaflock/features/notes/presentation/widgets/note_card.dart';
@@ -62,9 +64,11 @@ class FakeNotesRepository implements NotesRepository {
     );
     final q = query.toLowerCase();
     return active
-        .where((n) =>
-            n.title.toLowerCase().contains(q) ||
-            n.body.toLowerCase().contains(q))
+        .where(
+          (n) =>
+              n.title.toLowerCase().contains(q) ||
+              n.body.toLowerCase().contains(q),
+        )
         .toList();
   }
 
@@ -180,7 +184,9 @@ class FakeNotesRepository implements NotesRepository {
   @override
   Future<int> purgeEmptyNotes() async {
     final before = notes.length;
-    notes.removeWhere((n) => n.title.trim().isEmpty && n.body.trim().isEmpty && !n.isLocked);
+    notes.removeWhere(
+      (n) => n.title.trim().isEmpty && n.body.trim().isEmpty && !n.isLocked,
+    );
     return before - notes.length;
   }
 
@@ -281,7 +287,11 @@ class FakeNotesRepository implements NotesRepository {
   }
 
   @override
-  Future<void> lockNote(String noteId, Uint8List vaultKey, {int? expectedUpdatedAt}) async {}
+  Future<void> lockNote(
+    String noteId,
+    Uint8List vaultKey, {
+    int? expectedUpdatedAt,
+  }) async {}
 
   @override
   Future<void> unlockNote(String noteId, Uint8List vaultKey) async {}
@@ -301,6 +311,11 @@ class FakeNotesRepository implements NotesRepository {
   Future<List<Note>> getLockedNotes(Uint8List vaultKey) async => [];
 
   @override
+  Future<List<LockedNoteHeader>> getLockedNoteHeaders(
+    Uint8List vaultKey,
+  ) async => [];
+
+  @override
   Future<Note?> getLockedNoteById(String id, Uint8List vaultKey) async => null;
 
   @override
@@ -311,9 +326,7 @@ class FakeNotesRepository implements NotesRepository {
 
 Widget createTestWidget(FakeNotesRepository fakeRepo) {
   return ProviderScope(
-    overrides: [
-      notesRepositoryProvider.overrideWithValue(fakeRepo),
-    ],
+    overrides: [notesRepositoryProvider.overrideWithValue(fakeRepo)],
     child: MaterialApp(
       theme: AppTheme.lightTheme,
       home: const NotesListScreen(),
@@ -329,7 +342,9 @@ void main() {
       fakeRepo = FakeNotesRepository();
     });
 
-    testWidgets('1. Empty State: renders NotesEmptyView when no notes exist', (tester) async {
+    testWidgets('1. Empty State: renders NotesEmptyView when no notes exist', (
+      tester,
+    ) async {
       fakeRepo.notes = [];
 
       await tester.pumpWidget(createTestWidget(fakeRepo));
@@ -342,113 +357,120 @@ void main() {
       expect(find.byType(FloatingActionButton), findsOneWidget);
     });
 
-    testWidgets('2. Loading State: renders LoadingState while repository is fetching notes', (tester) async {
-      fakeRepo.pendingDelayCompleter = Completer<void>();
+    testWidgets(
+      '2. Loading State: renders LoadingState while repository is fetching notes',
+      (tester) async {
+        fakeRepo.pendingDelayCompleter = Completer<void>();
 
-      await tester.pumpWidget(createTestWidget(fakeRepo));
-      await tester.pump(); // Render first frame before future completes
+        await tester.pumpWidget(createTestWidget(fakeRepo));
+        await tester.pump(); // Render first frame before future completes
 
-      expect(find.byType(LoadingState), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.byType(LoadingState), findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-      // Finish pending delay and pump remaining frames
-      fakeRepo.pendingDelayCompleter!.complete();
-      await tester.pumpAndSettle();
-    });
+        // Finish pending delay and pump remaining frames
+        fakeRepo.pendingDelayCompleter!.complete();
+        await tester.pumpAndSettle();
+      },
+    );
 
-    testWidgets('3. Error State: renders ErrorState with retry button and recovers on retry', (tester) async {
-      fakeRepo.shouldFail = true;
+    testWidgets(
+      '3. Error State: renders ErrorState with retry button and recovers on retry',
+      (tester) async {
+        fakeRepo.shouldFail = true;
 
-      await tester.pumpWidget(createTestWidget(fakeRepo));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createTestWidget(fakeRepo));
+        await tester.pumpAndSettle();
 
-      expect(find.byType(ErrorState), findsOneWidget);
-      expect(find.text('Failed to load notes. Please retry.'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'Retry'), findsOneWidget);
+        expect(find.byType(ErrorState), findsOneWidget);
+        expect(
+          find.text('Failed to load notes. Please retry.'),
+          findsOneWidget,
+        );
+        expect(find.widgetWithText(FilledButton, 'Retry'), findsOneWidget);
 
-      // Recover on Retry
-      fakeRepo.shouldFail = false;
-      await tester.tap(find.widgetWithText(FilledButton, 'Retry'));
-      await tester.pumpAndSettle();
+        // Recover on Retry
+        fakeRepo.shouldFail = false;
+        await tester.tap(find.widgetWithText(FilledButton, 'Retry'));
+        await tester.pumpAndSettle();
 
-      expect(find.byType(ErrorState), findsNothing);
-      expect(find.byType(NotesEmptyView), findsOneWidget);
-    });
+        expect(find.byType(ErrorState), findsNothing);
+        expect(find.byType(NotesEmptyView), findsOneWidget);
+      },
+    );
 
-    testWidgets('4. Populated State: renders SectionHeaders and NoteCards for pinned and recent notes', (tester) async {
-      fakeRepo.notes = [
-        Note.create(
-          title: 'Pinned Note Alpha',
-          body: 'Content for pinned note',
-          isPinned: true,
-        ),
-        Note.create(
-          title: 'Recent Note Beta',
-          body: 'Content for regular note',
-          isPinned: false,
-        ),
-      ];
+    testWidgets(
+      '4. Populated State: renders SectionHeaders and NoteCards for pinned and recent notes',
+      (tester) async {
+        fakeRepo.notes = [
+          Note.create(
+            title: 'Pinned Note Alpha',
+            body: 'Content for pinned note',
+            isPinned: true,
+          ),
+          Note.create(
+            title: 'Recent Note Beta',
+            body: 'Content for regular note',
+            isPinned: false,
+          ),
+        ];
 
-      await tester.pumpWidget(createTestWidget(fakeRepo));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createTestWidget(fakeRepo));
+        await tester.pumpAndSettle();
 
-      expect(find.byType(NotesEmptyView), findsNothing);
-      expect(find.byType(NoteCard), findsNWidgets(2));
-      expect(find.text('Pinned Note Alpha'), findsOneWidget);
-      expect(find.text('Recent Note Beta'), findsOneWidget);
-      expect(find.byType(SectionHeader), findsNWidgets(2));
-      expect(find.text('PINNED'), findsOneWidget);
-      expect(find.text('RECENT'), findsOneWidget);
-    });
+        expect(find.byType(NotesEmptyView), findsNothing);
+        expect(find.byType(NoteCard), findsNWidgets(2));
+        expect(find.text('Pinned Note Alpha'), findsOneWidget);
+        expect(find.text('Recent Note Beta'), findsOneWidget);
+        expect(find.byType(SectionHeader), findsNWidgets(2));
+        expect(find.text('PINNED'), findsOneWidget);
+        expect(find.text('RECENT'), findsOneWidget);
+      },
+    );
 
-    testWidgets('5. Selection Mode: Select All appears as text on opposite side of NOTES header', (tester) async {
-      fakeRepo.notes = [
-        Note.create(
-          title: 'Note 1',
-          body: 'Content 1',
-          isPinned: false,
-        ),
-        Note.create(
-          title: 'Note 2',
-          body: 'Content 2',
-          isPinned: false,
-        ),
-      ];
+    testWidgets(
+      '5. Selection Mode: Select All appears as text on opposite side of NOTES header',
+      (tester) async {
+        fakeRepo.notes = [
+          Note.create(title: 'Note 1', body: 'Content 1', isPinned: false),
+          Note.create(title: 'Note 2', body: 'Content 2', isPinned: false),
+        ];
 
-      await tester.pumpWidget(createTestWidget(fakeRepo));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createTestWidget(fakeRepo));
+        await tester.pumpAndSettle();
 
-      // In regular mode, header is NOTES and Select all is not shown
-      expect(find.text('NOTES'), findsOneWidget);
-      expect(find.text('Select all'), findsNothing);
-      expect(find.byIcon(Icons.select_all), findsNothing);
+        // In regular mode, header is NOTES and Select all is not shown
+        expect(find.text('NOTES'), findsOneWidget);
+        expect(find.text('Select all'), findsNothing);
+        expect(find.byIcon(Icons.select_all), findsNothing);
 
-      // Long press first note to enter selection mode
-      await tester.longPress(find.text('Note 1'));
-      await tester.pumpAndSettle();
+        // Long press first note to enter selection mode
+        await tester.longPress(find.text('Note 1'));
+        await tester.pumpAndSettle();
 
-      // Icons.select_all should NOT be in the AppBar
-      expect(find.byIcon(Icons.select_all), findsNothing);
+        // Icons.select_all should NOT be in the AppBar
+        expect(find.byIcon(Icons.select_all), findsNothing);
 
-      // "Select all" text button should appear opposite NOTES header
-      expect(find.text('Select all'), findsOneWidget);
-      expect(find.text('1 selected'), findsOneWidget);
+        // "Select all" text button should appear opposite NOTES header
+        expect(find.text('Select all'), findsOneWidget);
+        expect(find.text('1 selected'), findsOneWidget);
 
-      // Tap "Select all" text button
-      await tester.tap(find.text('Select all'));
-      await tester.pumpAndSettle();
+        // Tap "Select all" text button
+        await tester.tap(find.text('Select all'));
+        await tester.pumpAndSettle();
 
-      // Both notes are now selected and button toggles to "Deselect all"
-      expect(find.text('2 selected'), findsOneWidget);
-      expect(find.text('Deselect all'), findsOneWidget);
+        // Both notes are now selected and button toggles to "Deselect all"
+        expect(find.text('2 selected'), findsOneWidget);
+        expect(find.text('Deselect all'), findsOneWidget);
 
-      // Tap "Deselect all"
-      await tester.tap(find.text('Deselect all'));
-      await tester.pumpAndSettle();
+        // Tap "Deselect all"
+        await tester.tap(find.text('Deselect all'));
+        await tester.pumpAndSettle();
 
-      // Selection mode exits
-      expect(find.text('Select all'), findsNothing);
-      expect(find.text('Deselect all'), findsNothing);
-    });
+        // Selection mode exits
+        expect(find.text('Select all'), findsNothing);
+        expect(find.text('Deselect all'), findsNothing);
+      },
+    );
   });
 }

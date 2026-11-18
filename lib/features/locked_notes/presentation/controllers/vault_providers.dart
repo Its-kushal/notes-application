@@ -1,14 +1,18 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+
 import '../../../../core/crypto/kdf_service.dart';
 import '../../../../core/crypto/recovery_key_service.dart';
 import '../../../../core/crypto/vault_service.dart';
 import '../../../notes/data/notes_repository.dart';
 import '../../../notes/domain/note.dart';
 import '../../../notes/presentation/controllers/notes_providers.dart';
+import '../../domain/locked_note_header.dart';
+import '../../services/locked_notes_search_service.dart';
 
 final kdfServiceProvider = Provider<KdfService>((ref) {
   return NativeKdfService();
@@ -95,17 +99,26 @@ class VaultState {
       isUnlocked: isUnlocked ?? this.isUnlocked,
       credentialType: credentialType ?? this.credentialType,
       failedAttempts: failedAttempts ?? this.failedAttempts,
-      remainingLockoutSeconds: remainingLockoutSeconds ?? this.remainingLockoutSeconds,
-      recoveryFailedAttempts: recoveryFailedAttempts ?? this.recoveryFailedAttempts,
-      remainingRecoveryLockoutSeconds: remainingRecoveryLockoutSeconds ?? this.remainingRecoveryLockoutSeconds,
+      remainingLockoutSeconds:
+          remainingLockoutSeconds ?? this.remainingLockoutSeconds,
+      recoveryFailedAttempts:
+          recoveryFailedAttempts ?? this.recoveryFailedAttempts,
+      remainingRecoveryLockoutSeconds:
+          remainingRecoveryLockoutSeconds ??
+          this.remainingRecoveryLockoutSeconds,
       autoLockTimeout: autoLockTimeout ?? this.autoLockTimeout,
       isDeriving: isDeriving ?? this.isDeriving,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-      isDelayedResetRequested: isDelayedResetRequested ?? this.isDelayedResetRequested,
-      delayedResetRequestedAt: delayedResetRequestedAt ?? this.delayedResetRequestedAt,
-      delayedResetRemainingSeconds: delayedResetRemainingSeconds ?? this.delayedResetRemainingSeconds,
+      isDelayedResetRequested:
+          isDelayedResetRequested ?? this.isDelayedResetRequested,
+      delayedResetRequestedAt:
+          delayedResetRequestedAt ?? this.delayedResetRequestedAt,
+      delayedResetRemainingSeconds:
+          delayedResetRemainingSeconds ?? this.delayedResetRemainingSeconds,
       isDelayedResetReady: isDelayedResetReady ?? this.isDelayedResetReady,
-      pendingResetNoticeDate: clearNoticeDate ? null : (pendingResetNoticeDate ?? this.pendingResetNoticeDate),
+      pendingResetNoticeDate: clearNoticeDate
+          ? null
+          : (pendingResetNoticeDate ?? this.pendingResetNoticeDate),
     );
   }
 }
@@ -120,12 +133,8 @@ class VaultNotifier extends ChangeNotifier {
   DateTime? _lastBackgroundedTime;
   bool _isDisposed = false;
 
-  VaultNotifier({
-    required this._vaultService,
-  }) {
-    _state = _state.copyWith(
-      isUnlocked: _vaultService.isUnlocked,
-    );
+  VaultNotifier({required this._vaultService}) {
+    _state = _state.copyWith(isUnlocked: _vaultService.isUnlocked);
     loadVaultState();
   }
 
@@ -168,7 +177,8 @@ class VaultNotifier extends ChangeNotifier {
       final failures = await _vaultService.getFailedAttempts();
       final lockout = await _vaultService.getRemainingLockoutSeconds();
       final recFailures = await _vaultService.getRecoveryFailedAttempts();
-      final recLockout = await _vaultService.getRemainingRecoveryLockoutSeconds();
+      final recLockout = await _vaultService
+          .getRemainingRecoveryLockoutSeconds();
       final autoLock = await _vaultService.getAutoLockTimeout();
       final delayedReset = await _vaultService.getDelayedResetStatus();
       final noticeDate = await _vaultService.getPendingResetNoticeDate();
@@ -327,7 +337,9 @@ class VaultNotifier extends ChangeNotifier {
     } catch (e) {
       _state = _state.copyWith(
         isDeriving: false,
-        errorMessage: e is VaultAuthException ? e.message : 'Failed to update recovery key: $e',
+        errorMessage: e is VaultAuthException
+            ? e.message
+            : 'Failed to update recovery key: $e',
       );
       notifyListeners();
       rethrow;
@@ -397,10 +409,7 @@ class VaultNotifier extends ChangeNotifier {
       notifyListeners();
       rethrow;
     } catch (e) {
-      _state = _state.copyWith(
-        isDeriving: false,
-        errorMessage: e.toString(),
-      );
+      _state = _state.copyWith(isDeriving: false, errorMessage: e.toString());
       notifyListeners();
       rethrow;
     }
@@ -426,10 +435,7 @@ class VaultNotifier extends ChangeNotifier {
       );
       notifyListeners();
     } on VaultPlatformException catch (e) {
-      _state = _state.copyWith(
-        isDeriving: false,
-        errorMessage: e.message,
-      );
+      _state = _state.copyWith(isDeriving: false, errorMessage: e.message);
       notifyListeners();
       rethrow;
     } on VaultLockoutException catch (e) {
@@ -502,7 +508,9 @@ class VaultNotifier extends ChangeNotifier {
     } catch (e) {
       _state = _state.copyWith(
         isDeriving: false,
-        errorMessage: e is VaultAuthException || e is VaultPlatformException ? e.toString() : 'Failed to change secret: $e',
+        errorMessage: e is VaultAuthException || e is VaultPlatformException
+            ? e.toString()
+            : 'Failed to change secret: $e',
       );
       notifyListeners();
       rethrow;
@@ -568,7 +576,9 @@ class VaultNotifier extends ChangeNotifier {
   }
 
   Future<void> completeDelayedReset({required String confirmationText}) async {
-    await _vaultService.completeDelayedReset(confirmationText: confirmationText);
+    await _vaultService.completeDelayedReset(
+      confirmationText: confirmationText,
+    );
     _clearAllStateAfterReset();
   }
 
@@ -578,10 +588,7 @@ class VaultNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> resetVault({
-    String? recoveryKey,
-    String? secret,
-  }) async {
+  Future<void> resetVault({String? recoveryKey, String? secret}) async {
     if (recoveryKey != null && recoveryKey.isNotEmpty) {
       await immediateResetWithRecoveryKey(
         recoveryKeyString: recoveryKey,
@@ -606,7 +613,8 @@ class VaultNotifier extends ChangeNotifier {
   // Lifecycle handling for auto-lock (D7)
   void onAppPaused() {
     _lastBackgroundedTime = _vaultService.clock();
-    if (_state.autoLockTimeout == 'background' || _state.autoLockTimeout == 'immediately') {
+    if (_state.autoLockTimeout == 'background' ||
+        _state.autoLockTimeout == 'immediately') {
       lockVault();
     }
   }
@@ -640,24 +648,26 @@ class VaultNotifier extends ChangeNotifier {
 
 final vaultProvider = ChangeNotifierProvider<VaultNotifier>((ref) {
   final vaultService = ref.watch(vaultServiceProvider);
-  return VaultNotifier(
-    vaultService: vaultService,
-  );
+  return VaultNotifier(vaultService: vaultService);
 });
 
 // Locked Notes List Notifier
 class LockedNotesNotifier extends ChangeNotifier {
   final NotesRepository _notesRepository;
   final VaultNotifier _vaultNotifier;
+  final LockedNotesSearchService _searchService = LockedNotesSearchService();
 
+  List<LockedNoteHeader> _headers = const [];
   List<Note> _notes = const [];
   bool _isLoading = false;
   String? _errorMessage;
 
   LockedNotesNotifier({
-    required this._notesRepository,
-    required this._vaultNotifier,
-  }) {
+    required NotesRepository notesRepository,
+    required VaultNotifier vaultNotifier,
+  }) : this._(notesRepository, vaultNotifier);
+
+  LockedNotesNotifier._(this._notesRepository, this._vaultNotifier) {
     _vaultNotifier.addListener(_onVaultChanged);
     loadLockedNotes();
   }
@@ -666,25 +676,35 @@ class LockedNotesNotifier extends ChangeNotifier {
     if (_vaultNotifier.isUnlocked) {
       loadLockedNotes();
     } else {
+      _headers = const [];
       _notes = const [];
+      _searchService.clear();
       notifyListeners();
     }
   }
 
   @override
   void dispose() {
+    _searchService.clear();
     _vaultNotifier.removeListener(_onVaultChanged);
     super.dispose();
   }
 
+  List<LockedNoteHeader> get headers => _headers;
   List<Note> get notes => _notes;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+  LockedNotesSearchService get searchService => _searchService;
+
+  List<LockedNoteHeader> search(String query) => _searchService.search(query);
+  void clearSearch() => _searchService.clear();
 
   Future<void> loadLockedNotes() async {
     final key = _vaultNotifier.vaultKey;
     if (key == null) {
+      _headers = const [];
       _notes = const [];
+      _searchService.clear();
       notifyListeners();
       return;
     }
@@ -694,13 +714,50 @@ class LockedNotesNotifier extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _notes = await _notesRepository.getLockedNotes(key);
-    } catch (e) {
-      _errorMessage = 'Failed to decrypt locked notes.';
+      final decryptedNotes = await _notesRepository.getLockedNotes(key);
+      _searchService.initializeFromNotes(decryptedNotes);
+      _headers = decryptedNotes
+          .map(
+            (n) => LockedNoteHeader(
+              id: n.id,
+              title: n.title,
+              updatedAt: DateTime.fromMillisecondsSinceEpoch(n.updatedAt),
+            ),
+          )
+          .toList();
+      _notes = _headers
+          .map(
+            (h) => Note.create(id: h.id, title: h.title, body: '').copyWith(
+              isLocked: true,
+              updatedAt: h.updatedAt.millisecondsSinceEpoch,
+            ),
+          )
+          .toList();
+    } catch (_) {
+      try {
+        _headers = await _notesRepository.getLockedNoteHeaders(key);
+        _notes = _headers
+            .map(
+              (h) => Note.create(id: h.id, title: h.title, body: '').copyWith(
+                isLocked: true,
+                updatedAt: h.updatedAt.millisecondsSinceEpoch,
+              ),
+            )
+            .toList();
+      } catch (e) {
+        _errorMessage = 'Failed to decrypt locked notes.';
+      }
     } finally {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  /// On-demand decryption for a single locked note.
+  Future<Note?> getDecryptedNote(String noteId) async {
+    final key = _vaultNotifier.vaultKey;
+    if (key == null) return null;
+    return await _notesRepository.getLockedNoteById(noteId, key);
   }
 
   Future<void> unlockNote(String noteId) async {
@@ -716,11 +773,12 @@ class LockedNotesNotifier extends ChangeNotifier {
   }
 }
 
-final lockedNotesProvider = ChangeNotifierProvider.autoDispose<LockedNotesNotifier>((ref) {
-  final notesRepo = ref.watch(notesRepositoryProvider);
-  final vaultNotifier = ref.watch(vaultProvider);
-  return LockedNotesNotifier(
-    notesRepository: notesRepo,
-    vaultNotifier: vaultNotifier,
-  );
-});
+final lockedNotesProvider =
+    ChangeNotifierProvider.autoDispose<LockedNotesNotifier>((ref) {
+      final notesRepo = ref.watch(notesRepositoryProvider);
+      final vaultNotifier = ref.watch(vaultProvider);
+      return LockedNotesNotifier(
+        notesRepository: notesRepo,
+        vaultNotifier: vaultNotifier,
+      );
+    });
