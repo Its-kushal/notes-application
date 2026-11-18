@@ -2,6 +2,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/crypto/recovery_key_service.dart';
 import '../../../../core/crypto/security_window_service.dart';
@@ -13,14 +14,12 @@ import '../../../../l10n/l10n_extension.dart';
 import '../controllers/vault_providers.dart';
 import '../widgets/pattern_lock_widget.dart';
 import '../widgets/pin_pad_widget.dart';
+import '../widgets/vault_back_scope.dart';
 
 class VaultSetupScreen extends ConsumerStatefulWidget {
   final bool isChangingSecret;
 
-  const VaultSetupScreen({
-    super.key,
-    this.isChangingSecret = false,
-  });
+  const VaultSetupScreen({super.key, this.isChangingSecret = false});
 
   @override
   ConsumerState<VaultSetupScreen> createState() => _VaultSetupScreenState();
@@ -86,6 +85,21 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
         _confirmSecret = secret;
       }
     });
+  }
+
+  bool _handleBackStep() {
+    if (_isTransitioning) return true;
+    final baseStep = widget.isChangingSecret ? 0 : 1;
+    if (_step > baseStep) {
+      setState(() {
+        _step = _step - 1;
+        _errorMessage = null;
+        _isPatternError = false;
+        _patternResetKey++;
+      });
+      return true;
+    }
+    return false;
   }
 
   Future<void> _proceedStep0() async {
@@ -277,7 +291,9 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
     }
 
     final vaultService = ref.read(vaultServiceProvider);
-    final isMatch = await vaultService.verifyRecoveryKeyAgainstBackupSubkey(typed);
+    final isMatch = await vaultService.verifyRecoveryKeyAgainstBackupSubkey(
+      typed,
+    );
     if (!isMatch) {
       setState(() {
         _errorMessage = l10n.invalidRecoveryKey;
@@ -298,7 +314,12 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
         if (Navigator.of(context).canPop()) {
           context.pop(true);
         } else {
-          context.go('/locked');
+          final router = GoRouter.maybeOf(context);
+          if (router != null) {
+            router.go('/locked');
+          } else {
+            Navigator.of(context).maybePop();
+          }
         }
       }
     } catch (e, st) {
@@ -350,7 +371,12 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
         if (Navigator.of(context).canPop()) {
           context.pop(true);
         } else {
-          context.go('/locked');
+          final router = GoRouter.maybeOf(context);
+          if (router != null) {
+            router.go('/locked');
+          } else {
+            Navigator.of(context).maybePop();
+          }
         }
       }
     } catch (e, st) {
@@ -363,17 +389,26 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
     }
   }
 
-  CredentialType get _activeCredentialType => (_step == 0) ? _currentCredentialType : _selectedType;
+  CredentialType get _activeCredentialType =>
+      (_step == 0) ? _currentCredentialType : _selectedType;
 
   String _getStepTitle(AppLocalizations l10n) {
     if (_step == 0) {
-      return _currentCredentialType == CredentialType.pin ? l10n.currentPinPrompt : l10n.currentPatternPrompt;
+      return _currentCredentialType == CredentialType.pin
+          ? l10n.currentPinPrompt
+          : l10n.currentPatternPrompt;
     } else if (_step == 1) {
-      return _selectedType == CredentialType.pin ? l10n.enterNewPinPrompt : l10n.drawYourPatternPrompt;
+      return _selectedType == CredentialType.pin
+          ? l10n.enterNewPinPrompt
+          : l10n.drawYourPatternPrompt;
     } else if (_step == 2) {
-      return _selectedType == CredentialType.pin ? l10n.confirmYourPin : l10n.confirmYourPattern;
+      return _selectedType == CredentialType.pin
+          ? l10n.confirmYourPin
+          : l10n.confirmYourPattern;
     } else if (_step == 3) {
-      return _isLinkingExistingKey ? l10n.enterExistingPaperKeyForVaultTitle : l10n.writeDownRecoveryKey;
+      return _isLinkingExistingKey
+          ? l10n.enterExistingPaperKeyForVaultTitle
+          : l10n.writeDownRecoveryKey;
     } else {
       return l10n.confirmRecoveryKey;
     }
@@ -387,9 +422,15 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
           ? l10n.minSixDigits
           : l10n.connectAtLeastFiveDots;
     } else if (_step == 2) {
-      return l10n.enterSameSecretAgain(_selectedType == CredentialType.pin ? l10n.pinCredential : l10n.patternCredential);
+      return l10n.enterSameSecretAgain(
+        _selectedType == CredentialType.pin
+            ? l10n.pinCredential
+            : l10n.patternCredential,
+      );
     } else if (_step == 3) {
-      return _isLinkingExistingKey ? l10n.enterExistingPaperKeyForVaultPrompt : l10n.keepKeySafeSubtitle;
+      return _isLinkingExistingKey
+          ? l10n.enterExistingPaperKeyForVaultPrompt
+          : l10n.keepKeySafeSubtitle;
     } else {
       return l10n.typeWholeKeySubtitle;
     }
@@ -402,7 +443,6 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
     final textTheme = theme.textTheme;
     final isDark = theme.brightness == Brightness.dark;
     final l10n = contextL10n(context);
-    final baseStep = widget.isChangingSecret ? 0 : 1;
 
     if (vaultState.isDeriving) {
       return Scaffold(
@@ -410,48 +450,29 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            children: [
-              LoadingState(message: l10n.securingVaultKey),
-            ],
+            children: [LoadingState(message: l10n.securingVaultKey)],
           ),
         ),
       );
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.isChangingSecret ? l10n.changeSecretTitle : l10n.setUpLockedNotesTitle),
-        leading: _step > baseStep
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back),
-                tooltip: l10n.back,
-                onPressed: () {
-                  if (_isTransitioning) return;
-                  setState(() {
-                    _step = _step - 1;
-                    _errorMessage = null;
-                    _isPatternError = false;
-                    _patternResetKey++;
-                  });
-                },
-              )
-            : null,
-      ),
-      body: PopScope(
-        canPop: _step == baseStep && !_isTransitioning,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && _step > baseStep && !_isTransitioning) {
-            setState(() {
-              _step = _step - 1;
-              _errorMessage = null;
-              _isPatternError = false;
-              _patternResetKey++;
-            });
-          }
-        },
-        child: SafeArea(
+    return VaultBackScope(
+      onBackStep: _handleBackStep,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            widget.isChangingSecret
+                ? l10n.changeSecretTitle
+                : l10n.setUpLockedNotesTitle,
+          ),
+          leading: VaultBackButton(onBackStep: _handleBackStep),
+        ),
+        body: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: Spacing.sm),
+            padding: const EdgeInsets.symmetric(
+              horizontal: Spacing.md,
+              vertical: Spacing.sm,
+            ),
             child: SizedBox(
               width: double.infinity,
               child: Column(
@@ -462,14 +483,19 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(Spacing.md),
                     decoration: BoxDecoration(
-                      color: AppColors.error.withValues(alpha: isDark ? 0.2 : 0.1),
+                      color: AppColors.error.withValues(
+                        alpha: isDark ? 0.2 : 0.1,
+                      ),
                       borderRadius: BorderRadius.circular(Spacing.sm),
                       border: Border.all(color: AppColors.error),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.warning_amber_rounded, color: AppColors.error),
+                        const Icon(
+                          Icons.warning_amber_rounded,
+                          color: AppColors.error,
+                        ),
                         const SizedBox(width: Spacing.sm),
                         Expanded(
                           child: Text(
@@ -512,7 +538,9 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
                       Container(
                         padding: const EdgeInsets.all(Spacing.sm),
                         decoration: BoxDecoration(
-                          color: isDark ? AppColors.charcoal : AppColors.greyLight,
+                          color: isDark
+                              ? AppColors.charcoal
+                              : AppColors.greyLight,
                           borderRadius: BorderRadius.circular(Spacing.xs),
                         ),
                         child: Column(
@@ -520,13 +548,16 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
                             Text(
                               l10n.patternAccessibilityNotice,
                               style: textTheme.bodySmall?.copyWith(
-                                color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                                color: isDark
+                                    ? AppColors.darkTextSecondary
+                                    : AppColors.lightTextSecondary,
                               ),
                               textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: Spacing.xs),
                             TextButton.icon(
-                              onPressed: () => _onTypeChanged(CredentialType.pin),
+                              onPressed: () =>
+                                  _onTypeChanged(CredentialType.pin),
                               icon: const Icon(Icons.pin_outlined, size: 16),
                               label: Text(l10n.usePinInstead),
                             ),
@@ -539,13 +570,17 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
                   // Step Title
                   Text(
                     _getStepTitle(l10n),
-                    style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: Spacing.xs),
                   Text(
                     _getStepSubtitle(l10n),
                     style: textTheme.bodySmall?.copyWith(
-                      color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.lightTextSecondary,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -567,13 +602,17 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
                   if (_step <= 2) ...[
                     if (_activeCredentialType == CredentialType.pin)
                       PinPadWidget(
-                        pin: _step == 0 ? _currentSecret : (_step == 1 ? _firstSecret : _confirmSecret),
+                        pin: _step == 0
+                            ? _currentSecret
+                            : (_step == 1 ? _firstSecret : _confirmSecret),
                         minDigits: 6,
                         onPinChanged: _onSecretInput,
                       )
                     else
                       PatternLockWidget(
-                        key: ValueKey('pattern_setup_${_step}_$_patternResetKey'),
+                        key: ValueKey(
+                          'pattern_setup_${_step}_$_patternResetKey',
+                        ),
                         minDots: 5,
                         isEnabled: !_isTransitioning,
                         isError: _isPatternError,
@@ -605,7 +644,9 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
                     if (_activeCredentialType == CredentialType.pin) ...[
                       if (_step == 0)
                         ElevatedButton(
-                          onPressed: _currentSecret.length >= 6 ? _proceedStep0 : null,
+                          onPressed: _currentSecret.length >= 6
+                              ? _proceedStep0
+                              : null,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             foregroundColor: AppColors.white,
@@ -615,7 +656,9 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
                         )
                       else if (_step == 1)
                         ElevatedButton(
-                          onPressed: _firstSecret.length >= 6 ? _proceedStep1 : null,
+                          onPressed: _firstSecret.length >= 6
+                              ? _proceedStep1
+                              : null,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             foregroundColor: AppColors.white,
@@ -640,7 +683,9 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
                             ),
                             const SizedBox(width: Spacing.md),
                             ElevatedButton(
-                              onPressed: _confirmSecret.length >= 6 ? _proceedStep2 : null,
+                              onPressed: _confirmSecret.length >= 6
+                                  ? _proceedStep2
+                                  : null,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.primary,
                                 foregroundColor: AppColors.white,
@@ -679,7 +724,9 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
                       Text(
                         l10n.recoveryKeyDashesHint,
                         style: textTheme.bodySmall?.copyWith(
-                          color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.lightTextSecondary,
                         ),
                       ),
                       const SizedBox(height: Spacing.lg),
@@ -696,16 +743,27 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
                       // Step 3: Show recovery key (R1, R2, R4)
                       Container(
                         width: double.infinity,
-                        margin: const EdgeInsets.symmetric(vertical: Spacing.sm),
+                        margin: const EdgeInsets.symmetric(
+                          vertical: Spacing.sm,
+                        ),
                         padding: const EdgeInsets.all(Spacing.md),
                         decoration: BoxDecoration(
-                          color: isDark ? AppColors.charcoal : AppColors.greyLight,
+                          color: isDark
+                              ? AppColors.charcoal
+                              : AppColors.greyLight,
                           borderRadius: BorderRadius.circular(Spacing.sm),
-                          border: Border.all(color: AppColors.primary, width: 1.5),
+                          border: Border.all(
+                            color: AppColors.primary,
+                            width: 1.5,
+                          ),
                         ),
                         child: Column(
                           children: [
-                            const Icon(Icons.vpn_key_rounded, size: 36, color: AppColors.primary),
+                            const Icon(
+                              Icons.vpn_key_rounded,
+                              size: 36,
+                              color: AppColors.primary,
+                            ),
                             const SizedBox(height: Spacing.sm),
                             Text(
                               _generatedRecoveryKey ?? '',
@@ -724,7 +782,9 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
                       Text(
                         l10n.recoveryKeyExplanation,
                         style: textTheme.bodySmall?.copyWith(
-                          color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.lightTextSecondary,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -766,7 +826,9 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
                     Text(
                       l10n.recoveryKeyDashesHint,
                       style: textTheme.bodySmall?.copyWith(
-                        color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary,
                       ),
                     ),
                     const SizedBox(height: Spacing.lg),

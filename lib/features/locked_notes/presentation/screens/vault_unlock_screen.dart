@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/crypto/security_window_service.dart';
 import '../../../../core/crypto/vault_service.dart';
@@ -12,14 +13,13 @@ import '../controllers/vault_providers.dart';
 import '../widgets/pattern_lock_widget.dart';
 import '../widgets/pin_pad_widget.dart';
 import '../widgets/reset_vault_dialog.dart';
+import '../widgets/vault_back_scope.dart';
+import '../widgets/vault_reset_cancelled_dialog.dart';
 
 class VaultUnlockScreen extends ConsumerStatefulWidget {
   final VoidCallback? onUnlocked;
 
-  const VaultUnlockScreen({
-    super.key,
-    this.onUnlocked,
-  });
+  const VaultUnlockScreen({super.key, this.onUnlocked});
 
   @override
   ConsumerState<VaultUnlockScreen> createState() => _VaultUnlockScreenState();
@@ -56,38 +56,7 @@ class _VaultUnlockScreenState extends ConsumerState<VaultUnlockScreen> {
       if (mounted) {
         final noticeDate = ref.read(vaultProvider).state.pendingResetNoticeDate;
         if (noticeDate != null) {
-          final l10n = contextL10n(context);
-          await showDialog(
-            context: context,
-            barrierDismissible: false,
-            builder: (ctx) => AlertDialog(
-              title: Row(
-                children: [
-                  const Icon(Icons.security, color: AppColors.error),
-                  const SizedBox(width: Spacing.sm),
-                  Expanded(
-                    child: Text(
-                      l10n.securityNotice,
-                      style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ],
-              ),
-              content: Text(
-                'A vault reset was requested on ${noticeDate.toLocal().toString().split('.')[0]}.\n\n'
-                'Because you have successfully unlocked the vault, this reset request has been automatically cancelled.',
-              ),
-              actions: [
-                ElevatedButton(
-                  onPressed: () {
-                    ref.read(vaultProvider).acknowledgeResetNotice();
-                    Navigator.of(ctx).pop();
-                  },
-                  child: Text(l10n.dismiss),
-                ),
-              ],
-            ),
-          );
+          await VaultResetCancelledDialog.show(context, ref, noticeDate);
           if (!mounted) return;
         }
 
@@ -103,7 +72,8 @@ class _VaultUnlockScreenState extends ConsumerState<VaultUnlockScreen> {
       if (mounted) {
         final l10n = contextL10n(context);
         setState(() {
-          _errorMessage = ref.read(vaultProvider).state.errorMessage ??
+          _errorMessage =
+              ref.read(vaultProvider).state.errorMessage ??
               l10n.incorrectSecret;
           _isPatternError = true;
           _enteredPin = '';
@@ -147,206 +117,248 @@ class _VaultUnlockScreenState extends ConsumerState<VaultUnlockScreen> {
     if (vaultState.isDeriving) {
       return Scaffold(
         appBar: AppBar(title: Text(l10n.unlockingVault)),
-        body: Center(
-          child: LoadingState(message: l10n.verifyingSecret),
-        ),
+        body: Center(child: LoadingState(message: l10n.verifyingSecret)),
       );
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.unlockNotes),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: Spacing.sm),
-          child: SizedBox(
-            width: double.infinity,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                if (vaultState.isDelayedResetRequested) ...[
-                  Container(
-                    margin: const EdgeInsets.only(bottom: Spacing.md),
-                    padding: const EdgeInsets.all(Spacing.sm),
-                    decoration: BoxDecoration(
-                      color: vaultState.isDelayedResetReady
-                          ? AppColors.error.withValues(alpha: isDark ? 0.25 : 0.1)
-                          : AppColors.warning.withValues(alpha: isDark ? 0.25 : 0.1),
-                      borderRadius: BorderRadius.circular(Spacing.sm),
-                      border: Border.all(
-                        color: vaultState.isDelayedResetReady ? AppColors.error : AppColors.warning,
+    return VaultBackScope(
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.unlockNotes),
+          leading: const VaultBackButton(),
+        ),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Spacing.md,
+              vertical: Spacing.sm,
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (vaultState.isDelayedResetRequested) ...[
+                    Container(
+                      margin: const EdgeInsets.only(bottom: Spacing.md),
+                      padding: const EdgeInsets.all(Spacing.sm),
+                      decoration: BoxDecoration(
+                        color: vaultState.isDelayedResetReady
+                            ? AppColors.error.withValues(
+                                alpha: isDark ? 0.25 : 0.1,
+                              )
+                            : AppColors.warning.withValues(
+                                alpha: isDark ? 0.25 : 0.1,
+                              ),
+                        borderRadius: BorderRadius.circular(Spacing.sm),
+                        border: Border.all(
+                          color: vaultState.isDelayedResetReady
+                              ? AppColors.error
+                              : AppColors.warning,
+                        ),
                       ),
-                    ),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.warning_amber_rounded,
-                              color: vaultState.isDelayedResetReady ? AppColors.error : AppColors.warning,
-                              size: 20,
-                            ),
-                            const SizedBox(width: Spacing.xs),
-                            Expanded(
-                              child: Text(
-                                vaultState.isDelayedResetReady
-                                    ? l10n.vaultResetReadyToComplete
-                                    : l10n.vaultResetRequestedOn(
-                                        vaultState.delayedResetRequestedAt?.toLocal().toString().split('.')[0] ?? '',
-                                      ),
-                                style: textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: vaultState.isDelayedResetReady ? AppColors.error : AppColors.warning,
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.warning_amber_rounded,
+                                color: vaultState.isDelayedResetReady
+                                    ? AppColors.error
+                                    : AppColors.warning,
+                                size: 20,
+                              ),
+                              const SizedBox(width: Spacing.xs),
+                              Expanded(
+                                child: Text(
+                                  vaultState.isDelayedResetReady
+                                      ? l10n.vaultResetReadyToComplete
+                                      : l10n.vaultResetRequestedOn(
+                                          vaultState.delayedResetRequestedAt
+                                                  ?.toLocal()
+                                                  .toString()
+                                                  .split('.')[0] ??
+                                              '',
+                                        ),
+                                  style: textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: vaultState.isDelayedResetReady
+                                        ? AppColors.error
+                                        : AppColors.warning,
+                                  ),
                                 ),
+                              ),
+                            ],
+                          ),
+                          if (!vaultState.isDelayedResetReady) ...[
+                            const SizedBox(height: Spacing.xs),
+                            Text(
+                              l10n.timeRemaining(
+                                _formatDuration(
+                                  vaultState.delayedResetRemainingSeconds,
+                                ),
+                              ),
+                              style: textTheme.bodySmall?.copyWith(
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ],
-                        ),
-                        if (!vaultState.isDelayedResetReady) ...[
                           const SizedBox(height: Spacing.xs),
-                          Text(
-                            l10n.timeRemaining(_formatDuration(vaultState.delayedResetRemainingSeconds)),
-                            style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                          TextButton(
+                            onPressed: () =>
+                                _showResetConfirmationDialog(context),
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                            ),
+                            child: Text(
+                              vaultState.isDelayedResetReady
+                                  ? l10n.completeResetNow
+                                  : l10n.manageCancelResetRequest,
+                              style: textTheme.bodySmall,
+                            ),
                           ),
                         ],
-                        const SizedBox(height: Spacing.xs),
-                        TextButton(
-                          onPressed: () => _showResetConfirmationDialog(context),
-                          style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                          child: Text(
-                            vaultState.isDelayedResetReady
-                                ? l10n.completeResetNow
-                                : l10n.manageCancelResetRequest,
-                            style: textTheme.bodySmall,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
+                  ],
+                  const SizedBox(height: Spacing.sm),
+                  Icon(
+                    Icons.lock_rounded,
+                    size: 56,
+                    color: isLockedOut ? AppColors.error : AppColors.primary,
                   ),
-                ],
-                const SizedBox(height: Spacing.sm),
-                Icon(
-                  Icons.lock_rounded,
-                  size: 56,
-                  color: isLockedOut ? AppColors.error : AppColors.primary,
-                ),
-                const SizedBox(height: Spacing.sm),
-                Text(
-                  vaultState.credentialType == CredentialType.pin
-                      ? l10n.enterYourPin
-                      : l10n.drawYourPattern,
-                  style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: Spacing.xs),
-
-                // Lockout Warning / Status
-                if (isLockedOut) ...[
-                  Container(
-                    padding: const EdgeInsets.all(Spacing.sm),
-                    decoration: BoxDecoration(
-                      color: AppColors.error.withValues(alpha: isDark ? 0.25 : 0.1),
-                      borderRadius: BorderRadius.circular(Spacing.sm),
-                      border: Border.all(color: AppColors.error),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.timer_outlined, color: AppColors.error, size: 20),
-                        const SizedBox(width: Spacing.xs),
-                        Text(
-                          l10n.lockedOutTryAgainIn(vaultState.remainingLockoutSeconds),
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: AppColors.error,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ] else if (_errorMessage != null) ...[
+                  const SizedBox(height: Spacing.sm),
                   Text(
-                    _errorMessage!,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: AppColors.error,
-                      fontWeight: FontWeight.w600,
+                    vaultState.credentialType == CredentialType.pin
+                        ? l10n.enterYourPin
+                        : l10n.drawYourPattern,
+                    style: textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
                     ),
-                    textAlign: TextAlign.center,
                   ),
-                ],
+                  const SizedBox(height: Spacing.xs),
 
-                const SizedBox(height: Spacing.md),
+                  // Lockout Warning / Status
+                  if (isLockedOut) ...[
+                    Container(
+                      padding: const EdgeInsets.all(Spacing.sm),
+                      decoration: BoxDecoration(
+                        color: AppColors.error.withValues(
+                          alpha: isDark ? 0.25 : 0.1,
+                        ),
+                        borderRadius: BorderRadius.circular(Spacing.sm),
+                        border: Border.all(color: AppColors.error),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.timer_outlined,
+                            color: AppColors.error,
+                            size: 20,
+                          ),
+                          const SizedBox(width: Spacing.xs),
+                          Text(
+                            l10n.lockedOutTryAgainIn(
+                              vaultState.remainingLockoutSeconds,
+                            ),
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: AppColors.error,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ] else if (_errorMessage != null) ...[
+                    Text(
+                      _errorMessage!,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: AppColors.error,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
 
-                if (vaultState.credentialType == CredentialType.pin)
-                  PinPadWidget(
-                    pin: _enteredPin,
-                    minDigits: 6,
-                    isEnabled: !isLockedOut,
-                    onPinChanged: (val) {
-                      setState(() {
-                        _enteredPin = val;
-                        _errorMessage = null;
-                      });
-                      if (val.length >= 6) {
-                        _attemptUnlock(val);
-                      }
-                    },
-                  )
-                else
-                  PatternLockWidget(
-                    minDots: 5,
-                    isEnabled: !isLockedOut,
-                    isError: _isPatternError,
-                    onPatternStart: () {
-                      if (_isPatternError || _errorMessage != null) {
+                  const SizedBox(height: Spacing.md),
+
+                  if (vaultState.credentialType == CredentialType.pin)
+                    PinPadWidget(
+                      pin: _enteredPin,
+                      minDigits: 6,
+                      isEnabled: !isLockedOut,
+                      onPinChanged: (val) {
                         setState(() {
-                          _isPatternError = false;
+                          _enteredPin = val;
                           _errorMessage = null;
                         });
-                      }
-                    },
-                    onPatternComplete: (dots) {
-                      final patternString = dots.join('-');
-                      _attemptUnlock(patternString);
-                    },
-                  ),
-
-                const SizedBox(height: Spacing.lg),
-
-                // Forgot PIN/pattern? Button (R6)
-                if (vaultState.hasRecoveryKey)
-                  TextButton(
-                    onPressed: () async {
-                      final recovered = await context.push<bool>('/vault/recover');
-                      if (!context.mounted) return;
-                      if (recovered == true && ref.read(vaultProvider).isUnlocked) {
-                        if (widget.onUnlocked != null) {
-                          widget.onUnlocked!();
-                        } else if (Navigator.of(context).canPop()) {
-                          context.pop(true);
-                        } else {
-                          context.go('/locked');
+                        if (val.length >= 6) {
+                          _attemptUnlock(val);
                         }
-                      }
-                    },
+                      },
+                    )
+                  else
+                    PatternLockWidget(
+                      minDots: 5,
+                      isEnabled: !isLockedOut,
+                      isError: _isPatternError,
+                      onPatternStart: () {
+                        if (_isPatternError || _errorMessage != null) {
+                          setState(() {
+                            _isPatternError = false;
+                            _errorMessage = null;
+                          });
+                        }
+                      },
+                      onPatternComplete: (dots) {
+                        final patternString = dots.join('-');
+                        _attemptUnlock(patternString);
+                      },
+                    ),
+
+                  const SizedBox(height: Spacing.lg),
+
+                  // Forgot PIN/pattern? Button (R6)
+                  if (vaultState.hasRecoveryKey)
+                    TextButton(
+                      onPressed: () async {
+                        final recovered = await context.push<bool>(
+                          '/vault/recover',
+                        );
+                        if (!context.mounted) return;
+                        if (recovered == true &&
+                            ref.read(vaultProvider).isUnlocked) {
+                          if (widget.onUnlocked != null) {
+                            widget.onUnlocked!();
+                          } else if (Navigator.of(context).canPop()) {
+                            context.pop(true);
+                          } else {
+                            context.go('/locked');
+                          }
+                        }
+                      },
+                      child: Text(
+                        l10n.forgotPinOrPattern,
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+
+                  // Reset Vault Button (D3, R8)
+                  TextButton(
+                    onPressed: () => _showResetConfirmationDialog(context),
                     child: Text(
-                      l10n.forgotPinOrPattern,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w600,
+                      l10n.forgotSecretResetVault,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: AppColors.error,
                       ),
                     ),
                   ),
-
-                // Reset Vault Button (D3, R8)
-                TextButton(
-                  onPressed: () => _showResetConfirmationDialog(context),
-                  child: Text(
-                    l10n.forgotSecretResetVault,
-                    style: textTheme.bodySmall?.copyWith(color: AppColors.error),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
