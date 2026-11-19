@@ -12,14 +12,14 @@ Always check that the `.apk` file you received matches its `.sha256` checksum fi
 
 ### On Windows (PowerShell)
 ```powershell
-Get-FileHash -Algorithm SHA256 LeafLock-0.9.0-2.apk
-Get-Content LeafLock-0.9.0-2.apk.sha256
+Get-FileHash -Algorithm SHA256 LeafLock-0.9.1-3.apk
+Get-Content LeafLock-0.9.1-3.apk.sha256
 ```
 Compare the 64-character hex string output by `Get-FileHash` (case-insensitive) against the hash inside the `.sha256` file.
 
 ### On Linux / macOS
 ```bash
-sha256sum -c LeafLock-0.9.0-2.apk.sha256
+sha256sum -c LeafLock-0.9.1-3.apk.sha256
 ```
 
 ### On Android
@@ -43,7 +43,7 @@ If you check on the phone directly, open your downloaded `.apk` in an open-sourc
 When installing an APK outside the Google Play Store, Google Play Protect may display a prompt such as **"Unknown app"** or **"Play Protect doesn't recognize this app's developer"**.
 
 - **Why this happens**: LeafLock is an offline app shared directly by an independent developer without publishing through the Google Play Store. Play Protect flags APKs signed with private developer certificates that it has not indexed via Play Store distribution.
-- **How to proceed safely**: First confirm the SHA-256 checksum matches the `.sha256` file from the sender, verify in Android's install dialog that it asks for **zero permissions** (no network, no storage), and choose the standard install confirmation option presented by Android (for example **More details → Install anyway** if prompted after Play Protect's scan).
+- **How to proceed safely**: First confirm the SHA-256 checksum matches the `.sha256` file from the sender; after installing, Settings > Apps > LeafLock > Permissions shows none; and choose the standard install confirmation option presented by Android (for example **More details → Install anyway** if prompted after Play Protect's scan).
 - Do not disable Google Play Protect globally or bypass Android OS security settings.
 
 ---

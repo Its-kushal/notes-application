@@ -2,7 +2,7 @@ name: leaflock
 description: "A simple, polished, privacy-first notes application."
 publish_to: 'none'
 
-version: 0.9.0+2
+version: 0.9.1+3
 
 environment:
   sdk: ^3.13.5
