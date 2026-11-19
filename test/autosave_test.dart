@@ -57,7 +57,10 @@ void main() {
     });
 
     test('Autosave flushes immediately on saveImmediately() without waiting for debounce (pause / back press)', () async {
-      final initialNote = Note.create(title: 'Pause Test', body: 'Original content');
+      final initialNote = Note.create(
+        title: 'Pause Test',
+        body: 'Original content',
+      );
       await repository.insertNote(initialNote);
 
       final notifier = NoteEditorNotifier(repository, initialNote);
@@ -117,7 +120,10 @@ void main() {
       expect(dbBeforeAutosave.colorLabel, 4);
       expect(dbBeforeAutosave.folderId, folderPersonal.id);
       expect(dbBeforeAutosave.isArchived, isTrue);
-      expect(dbBeforeAutosave.title, 'Initial Title'); // Content not yet flushed
+      expect(
+        dbBeforeAutosave.title,
+        'Initial Title',
+      ); // Content not yet flushed
 
       // 5. Stale autosave fires from editor!
       await notifier.saveImmediately();
@@ -131,10 +137,22 @@ void main() {
       expect(dbAfterAutosave.body, 'Updated Content Body');
       expect(dbAfterAutosave.wordCount, 3);
       // List-level fields PRESERVED and not overwritten by stale editor state:
-      expect(dbAfterAutosave.isPinned, isTrue, reason: 'isPinned was preserved');
+      expect(
+        dbAfterAutosave.isPinned,
+        isTrue,
+        reason: 'isPinned was preserved',
+      );
       expect(dbAfterAutosave.colorLabel, 4, reason: 'colorLabel was preserved');
-      expect(dbAfterAutosave.folderId, folderPersonal.id, reason: 'folderId was preserved');
-      expect(dbAfterAutosave.isArchived, isTrue, reason: 'isArchived was preserved');
+      expect(
+        dbAfterAutosave.folderId,
+        folderPersonal.id,
+        reason: 'folderId was preserved',
+      );
+      expect(
+        dbAfterAutosave.isArchived,
+        isTrue,
+        reason: 'isArchived was preserved',
+      );
 
       notifier.dispose();
     });

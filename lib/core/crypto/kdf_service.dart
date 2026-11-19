@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -15,7 +16,9 @@ abstract class KdfService {
 /// Production implementation executing PBKDF2-HMAC-SHA256 natively in Kotlin via MethodChannel,
 /// with a resilient pure-Dart fallback if the platform channel is unavailable or fails.
 class NativeKdfService implements KdfService {
-  static const MethodChannel _channel = MethodChannel('com.leaflock.app/security');
+  static const MethodChannel _channel = MethodChannel(
+    'com.leaflock.app/security',
+  );
 
   @override
   Future<Uint8List> deriveKey({
@@ -35,7 +38,9 @@ class NativeKdfService implements KdfService {
         return result;
       }
     } catch (e) {
-      debugPrint('Native PBKDF2 channel unavailable or failed ($e); using pure-Dart Pbkdf2 fallback.');
+      debugPrint(
+        'Native PBKDF2 channel unavailable or failed ($e); using pure-Dart Pbkdf2 fallback.',
+      );
     }
 
     // Resilient fallback using package:cryptography

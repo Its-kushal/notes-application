@@ -12,6 +12,67 @@ LeafLock uses a 500 ms debounce timer for autosaving note content in the editor:
 
 ---
 
+## Architecture & Code Layout
+
+```
+lib/
+├── core/
+│   ├── constants/           # Design tokens (AppColors, AppTypography)
+│   ├── crypto/              # Pure-Dart & Keystore cryptography (HKDF RFC 5869, AES-256-GCM, PBKDF2)
+│   ├── database/            # SQLCipher SQLite database engine & atomic migrations
+│   ├── theme/               # Spacing tokens (AppSpacing) and app theme
+│   └── widgets/             # Reusable UI primitives (ConfirmDialog, LoadingState, ErrorState, SectionHeader)
+├── features/
+│   ├── backup/              # Encrypted .llbackup export & optimized restore service
+│   ├── file_viewer/         # Read-only external .txt and .md viewer
+│   ├── locked_notes/        # Zero-knowledge encrypted vault
+│   │   ├── controllers/     # Riverpod vault state notifier & providers
+│   │   ├── domain/          # Privacy-preserving LockedNoteHeader model (zero body leakage)
+│   │   ├── presentation/    # Screens (unlock, list, setup, recovery, recovery key) & widgets
+│   │   └── services/        # Ephemeral in-memory search service with Latin diacritic folding
+│   ├── notes/               # Core notes feature (CRUD, cards, editor, folders, tags)
+│   └── settings/            # Application settings & preferences (list/grid toggle, trash retention)
+└── l10n/                    # Localizations (app_en.arb, generated delegate)
+
+test/
+├── core/                    # Crypto, database, and utility unit tests
+├── features/                # Feature-specific controller and domain tests
+├── fixtures/                # Test fixtures (.llbackup archives, corrupt DBs)
+└── presentation/            # Widget, security leakage, and navigation tests
+```
+
+---
+
+## Build, Sign & Test Instructions
+
+### Prerequisites
+- Flutter SDK (Channel stable, Dart 3+)
+- Android SDK with platform tools (`adb`, `apksigner`, `aapt`)
+- Physical Android test device (Android 8.0 / API 26+)
+
+### Run Tests & Static Analysis
+```bash
+# Run all unit, widget, and crypto tests
+flutter test
+
+# Run static analysis (strict zero-warning policy)
+flutter analyze
+```
+
+### Build & Release Signing
+```bash
+# Build release universal APK
+flutter build apk --release
+
+# Verify APK signature with release key
+apksigner verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk
+
+# Verify manifest permissions (zero INTERNET, zero storage permissions)
+aapt dump badging build/app/outputs/flutter-apk/app-release.apk | grep -E "package|permissions"
+```
+
+---
+
 ## Design System & Tokens
 - **Palette**: Centered around `AppColors.primary` (Teal 600 / 500) with accessible dark and light surfaces.
 - **Spacing Scale**: Strict token system (`AppSpacing.xs` = 4, `sm` = 8, `md` = 12, `lg` = 16, `xl` = 24, `xxl` = 32) and radii (8, 12, 16).
@@ -86,6 +147,31 @@ Measured on physical UFS storage in SQLCipher database:
   - Median commit latency: **4.520 ms**
   - p95 commit latency: **7.663 ms**
 - **Delta (Added Cost per Write)**: **-1.983 ms** (added cost is < 0 ms, safely below the 5 ms limit, applied in `onConfigure`)
+
+### Host SSD PRAGMA Synchronous Benchmark (100 Writes Each)
+Measured on Host SSD via SQLite benchmark:
+- `PRAGMA synchronous`: `1` (NORMAL)
+  - Average commit latency: **0.421 ms**
+  - Median commit latency: **0.384 ms**
+  - p95 commit latency: **0.852 ms**
+- `PRAGMA synchronous`: `2` (FULL)
+  - Average commit latency: **0.453 ms**
+  - Median commit latency: **0.412 ms**
+  - p95 commit latency: **0.901 ms**
+- Commit latency is negligible (< 1 ms) on modern SSDs in both modes.
+
+---
+
+## M8 Performance & Scaling Benchmarks
+
+### 5,000-Note Database Restore Latency (Host SSD)
+- **Baseline (Naive Per-Item Query)**: **1,382 ms**
+- **Optimized (Pre-loaded `Set<String>` O(1) Existence Lookups)**: **846 ms**
+- **Improvement**: **~38.8% latency reduction** (536 ms faster) while strictly maintaining add-only semantics and atomic rollback guarantees.
+
+### 1,000-Note Ephemeral In-Memory Search Latency
+- Decrypted in-memory search across 1,000 locked notes (title and body) with Latin diacritic folding and 200 ms debounce: **< 50 ms** (typical host execution: **3.8 ms - 4.5 ms**).
+- Zero disk caching, zero database queries, instant memory purge on auto-lock, timeout, screen exit, or app backgrounding.
 
 ---
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../l10n/l10n_extension.dart';
 import '../constants/app_colors.dart';
 import '../theme/spacing.dart';
@@ -34,11 +35,7 @@ class ErrorState extends StatelessWidget {
                 color: AppColors.errorContainer.withValues(alpha: 0.4),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                icon,
-                size: 48,
-                color: AppColors.error,
-              ),
+              child: Icon(icon, size: 48, color: AppColors.error),
             ),
             AppSpacing.vGapLg,
             Text(

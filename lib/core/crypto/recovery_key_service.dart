@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
+
 import 'package:cryptography/cryptography.dart';
 
 abstract class RecoveryKeyException implements Exception {
@@ -10,7 +11,9 @@ abstract class RecoveryKeyException implements Exception {
 class RecoveryKeyFormatException implements RecoveryKeyException {
   @override
   final String message;
-  const RecoveryKeyFormatException([this.message = 'Invalid recovery key format.']);
+  const RecoveryKeyFormatException([
+    this.message = 'Invalid recovery key format.',
+  ]);
   @override
   String toString() => message;
 }
@@ -59,7 +62,11 @@ class RecoveryKeyService {
     final buffer = StringBuffer();
     for (int i = 0; i < input.length; i++) {
       final char = input[i].toUpperCase();
-      if (char == '-' || char == ' ' || char == '\t' || char == '\n' || char == '\r') {
+      if (char == '-' ||
+          char == ' ' ||
+          char == '\t' ||
+          char == '\n' ||
+          char == '\r') {
         continue;
       }
       if (char == 'O') {
@@ -99,7 +106,9 @@ class RecoveryKeyService {
   /// Encodes 16 raw bytes (128 bits) into a 28-character formatted Crockford Base32 key with checksum.
   static String encodeBytes(Uint8List rawBytes) {
     if (rawBytes.length != 16) {
-      throw ArgumentError('Raw recovery key bytes must be exactly 16 bytes (128 bits).');
+      throw ArgumentError(
+        'Raw recovery key bytes must be exactly 16 bytes (128 bits).',
+      );
     }
 
     BigInt val = BigInt.zero;
@@ -166,7 +175,9 @@ class RecoveryKeyService {
       final char = normalized[i];
       final val = _symbolMap[char];
       if (val == null) {
-        throw RecoveryKeyFormatException('Invalid character in recovery key: $char');
+        throw RecoveryKeyFormatException(
+          'Invalid character in recovery key: $char',
+        );
       }
       digits.add(val);
     }
@@ -176,7 +187,9 @@ class RecoveryKeyService {
     final val0 = _symbolMap[checkChar0];
     final val1 = _symbolMap[checkChar1];
     if (val0 == null || val1 == null) {
-      throw const RecoveryKeyFormatException('Invalid character in recovery key checksum.');
+      throw const RecoveryKeyFormatException(
+        'Invalid character in recovery key checksum.',
+      );
     }
 
     final expectedChecksum = computeChecksum(digits);
@@ -214,7 +227,9 @@ class RecoveryKeyService {
   static const String backupFileInfoString = 'pn-backup-file-v1';
 
   /// Derives the 32-byte backup subkey from 16-byte raw recovery key bytes using HKDF-SHA256 (B1, B2).
-  static Future<Uint8List> deriveBackupSubkey(Uint8List recoveryKeyBytes) async {
+  static Future<Uint8List> deriveBackupSubkey(
+    Uint8List recoveryKeyBytes,
+  ) async {
     return deriveWrappingKey(
       recoveryKeyBytes: recoveryKeyBytes,
       salt: Uint8List(32), // RFC 5869 default salt: HashLen zero bytes
@@ -253,10 +268,7 @@ class RecoveryKeyService {
     required String infoString,
     int keyLength = 32,
   }) async {
-    final hkdf = Hkdf(
-      hmac: Hmac.sha256(),
-      outputLength: keyLength,
-    );
+    final hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: keyLength);
     final secretKey = SecretKey(recoveryKeyBytes);
     final derived = await hkdf.deriveKey(
       secretKey: secretKey,
@@ -309,11 +321,7 @@ class RecoveryKeyService {
     final aesGcm = AesGcm.with256bits();
     try {
       final decrypted = await aesGcm.decrypt(
-        SecretBox(
-          wrappedVaultKey,
-          nonce: iv,
-          mac: Mac(tag),
-        ),
+        SecretBox(wrappedVaultKey, nonce: iv, mac: Mac(tag)),
         secretKey: SecretKey(wrappingKey),
         aad: utf8.encode(aadString),
       );

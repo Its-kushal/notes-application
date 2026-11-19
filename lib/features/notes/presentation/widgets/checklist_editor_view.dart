@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/spacing.dart';
 import '../../domain/checklist_item.dart';
@@ -104,7 +105,8 @@ class _ChecklistEditorViewState extends State<ChecklistEditorView> {
           buildDefaultDragHandles: false,
           itemBuilder: (context, index) {
             final item = widget.items[index];
-            final controller = _controllers[item.id] ?? TextEditingController(text: item.text);
+            final controller =
+                _controllers[item.id] ?? TextEditingController(text: item.text);
             final focusNode = _focusNodes[item.id] ?? FocusNode();
 
             return Container(
@@ -123,14 +125,18 @@ class _ChecklistEditorViewState extends State<ChecklistEditorView> {
                         child: Icon(
                           Icons.drag_indicator,
                           size: 20,
-                          color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+                          color: theme.colorScheme.onSurfaceVariant.withValues(
+                            alpha: 0.6,
+                          ),
                         ),
                       ),
                     ),
                   ),
                   // Checkbox
                   Semantics(
-                    label: item.isChecked ? 'Mark item as uncompleted' : 'Mark item as completed',
+                    label: item.isChecked
+                        ? 'Mark item as uncompleted'
+                        : 'Mark item as completed',
                     child: Checkbox(
                       value: item.isChecked,
                       activeColor: AppColors.primary,
@@ -148,9 +154,13 @@ class _ChecklistEditorViewState extends State<ChecklistEditorView> {
                       controller: controller,
                       focusNode: focusNode,
                       style: textTheme.bodyLarge?.copyWith(
-                        decoration: item.isChecked ? TextDecoration.lineThrough : null,
+                        decoration: item.isChecked
+                            ? TextDecoration.lineThrough
+                            : null,
                         color: item.isChecked
-                            ? theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7)
+                            ? theme.colorScheme.onSurfaceVariant.withValues(
+                                alpha: 0.7,
+                              )
                             : theme.colorScheme.onSurface,
                       ),
                       decoration: const InputDecoration(
@@ -173,7 +183,9 @@ class _ChecklistEditorViewState extends State<ChecklistEditorView> {
                   // Delete Button
                   IconButton(
                     icon: const Icon(Icons.close, size: 18),
-                    color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+                    color: theme.colorScheme.onSurfaceVariant.withValues(
+                      alpha: 0.6,
+                    ),
                     tooltip: 'Delete item',
                     onPressed: () {
                       widget.onItemDeleted(item.id);
@@ -187,7 +199,9 @@ class _ChecklistEditorViewState extends State<ChecklistEditorView> {
         // Add new item button
         InkWell(
           onTap: () {
-            widget.onItemAdded(widget.items.isEmpty ? 0 : widget.items.length - 1);
+            widget.onItemAdded(
+              widget.items.isEmpty ? 0 : widget.items.length - 1,
+            );
           },
           borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
           child: Padding(
@@ -197,11 +211,7 @@ class _ChecklistEditorViewState extends State<ChecklistEditorView> {
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.add,
-                  size: 20,
-                  color: AppColors.primary,
-                ),
+                const Icon(Icons.add, size: 20, color: AppColors.primary),
                 AppSpacing.hGapSm,
                 Text(
                   'List item',

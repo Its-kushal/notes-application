@@ -1,9 +1,11 @@
 import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../core/crypto/recovery_key_service.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../l10n/l10n_extension.dart';
@@ -131,7 +133,10 @@ class BackupNotifier extends ChangeNotifier {
       if (proceed != true || !context.mounted) return false;
 
       // Navigate to recovery key screen (Requirement 2)
-      final created = await context.push<bool>('/vault/recovery-key', extra: false);
+      final created = await context.push<bool>(
+        '/vault/recovery-key',
+        extra: false,
+      );
       if (created == true) {
         return await backupService.hasStoredBackupSubkey();
       }
@@ -145,7 +150,10 @@ class BackupNotifier extends ChangeNotifier {
     if (!hasKey || !context.mounted) return false;
 
     final l10n = contextL10n(context);
-    _state = _state.copyWith(isLoading: true, statusMessage: l10n.backupCreating);
+    _state = _state.copyWith(
+      isLoading: true,
+      statusMessage: l10n.backupCreating,
+    );
     notifyListeners();
 
     try {
@@ -187,7 +195,10 @@ class BackupNotifier extends ChangeNotifier {
 
     if (!context.mounted) return;
     final l10n = contextL10n(context);
-    _state = _state.copyWith(isLoading: true, statusMessage: l10n.backupCreating);
+    _state = _state.copyWith(
+      isLoading: true,
+      statusMessage: l10n.backupCreating,
+    );
     notifyListeners();
 
     try {
@@ -259,7 +270,10 @@ class BackupNotifier extends ChangeNotifier {
     try {
       if (!await file.exists()) {
         if (context.mounted) {
-          AppSnackBar.show(context, message: l10n.wrongRecoveryKeyOrDamagedFile);
+          AppSnackBar.show(
+            context,
+            message: l10n.wrongRecoveryKeyOrDamagedFile,
+          );
         }
         return;
       }
@@ -286,11 +300,16 @@ class BackupNotifier extends ChangeNotifier {
       }
 
       // Magic bytes check (D)
-      final headerBytes = await file.openRead(0, BackupService.magicBytes.length).first;
+      final headerBytes = await file
+          .openRead(0, BackupService.magicBytes.length)
+          .first;
       for (int i = 0; i < BackupService.magicBytes.length; i++) {
         if (headerBytes[i] != BackupService.magicBytes[i]) {
           if (context.mounted) {
-            AppSnackBar.show(context, message: l10n.wrongRecoveryKeyOrDamagedFile);
+            AppSnackBar.show(
+              context,
+              message: l10n.wrongRecoveryKeyOrDamagedFile,
+            );
           }
           return;
         }
@@ -301,7 +320,10 @@ class BackupNotifier extends ChangeNotifier {
       final paperKey = await _promptForRestoreRecoveryKey(context);
       if (paperKey == null || paperKey.isEmpty) return;
 
-      _state = _state.copyWith(isLoading: true, statusMessage: l10n.restoreRestoring);
+      _state = _state.copyWith(
+        isLoading: true,
+        statusMessage: l10n.restoreRestoring,
+      );
       notifyListeners();
 
       try {
@@ -356,13 +378,19 @@ class BackupNotifier extends ChangeNotifier {
         _state = _state.copyWith(isLoading: false, clearStatus: true);
         notifyListeners();
         if (context.mounted) {
-          AppSnackBar.show(context, message: l10n.wrongRecoveryKeyOrDamagedFile);
+          AppSnackBar.show(
+            context,
+            message: l10n.wrongRecoveryKeyOrDamagedFile,
+          );
         }
       } catch (_) {
         _state = _state.copyWith(isLoading: false, clearStatus: true);
         notifyListeners();
         if (context.mounted) {
-          AppSnackBar.show(context, message: l10n.wrongRecoveryKeyOrDamagedFile);
+          AppSnackBar.show(
+            context,
+            message: l10n.wrongRecoveryKeyOrDamagedFile,
+          );
         }
       }
     } finally {
@@ -426,9 +454,9 @@ class BackupNotifier extends ChangeNotifier {
                   Text(
                     localError!,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.error,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      color: Theme.of(context).colorScheme.error,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ],
@@ -443,7 +471,9 @@ class BackupNotifier extends ChangeNotifier {
               onPressed: () {
                 final typed = RecoveryKeyService.normalize(controller.text);
                 if (typed.isEmpty) {
-                  setLocalState(() => localError = l10n.pleaseEnterYourRecoveryKey);
+                  setLocalState(
+                    () => localError = l10n.pleaseEnterYourRecoveryKey,
+                  );
                   return;
                 }
                 if (!RecoveryKeyService.isValidFormat(typed)) {
@@ -460,7 +490,10 @@ class BackupNotifier extends ChangeNotifier {
     );
   }
 
-  Future<void> _showRestoreSummaryDialog(BuildContext context, RestoreSummary summary) async {
+  Future<void> _showRestoreSummaryDialog(
+    BuildContext context,
+    RestoreSummary summary,
+  ) async {
     final l10n = contextL10n(context);
 
     await showDialog(
@@ -480,10 +513,11 @@ class BackupNotifier extends ChangeNotifier {
             if (summary.lockedNotesSkipped > 0) ...[
               const SizedBox(height: 8),
               Text(
-                l10n.restoreSummaryLockedNotesSkipped(summary.lockedNotesSkipped),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.error,
+                l10n.restoreSummaryLockedNotesSkipped(
+                  summary.lockedNotesSkipped,
                 ),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: Theme.of(context).colorScheme.error),
               ),
             ],
             const SizedBox(height: 12),

@@ -36,14 +36,14 @@ void main() {
         notesRepositoryProvider.overrideWithValue(repo),
         databaseInitProvider.overrideWith((ref) => Future.value(dbStatus)),
       ],
-      child: MaterialApp(
-        home: FileViewerScreen(file: file),
-      ),
+      child: MaterialApp(home: FileViewerScreen(file: file)),
     );
   }
 
   group('FileViewerScreen - Loaded State', () {
-    testWidgets('renders file name, lines lazily, and action buttons', (tester) async {
+    testWidgets('renders file name, lines lazily, and action buttons', (
+      tester,
+    ) async {
       const file = OpenedFile(
         name: 'meeting_notes.txt',
         text: 'Line 1: Project kickoff\nLine 2: Milestones\nLine 3: Wrap up',
@@ -62,10 +62,7 @@ void main() {
     });
 
     testWidgets('toggles monospace font when icon tapped', (tester) async {
-      const file = OpenedFile(
-        name: 'code.txt',
-        text: 'function test() {}',
-      );
+      const file = OpenedFile(name: 'code.txt', text: 'function test() {}');
 
       await tester.pumpWidget(buildTestWidget(file: file));
       await tester.pumpAndSettle();
@@ -83,7 +80,9 @@ void main() {
       expect(find.byTooltip('Variable width font'), findsOneWidget);
     });
 
-    testWidgets('displays warning banner when invalid bytes were replaced', (tester) async {
+    testWidgets('displays warning banner when invalid bytes were replaced', (
+      tester,
+    ) async {
       const file = OpenedFile(
         name: 'corrupted.txt',
         text: 'Hello \uFFFD world',
@@ -94,7 +93,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Some characters could not be decoded and were replaced with \uFFFD.'),
+        find.text(
+          'Some characters could not be decoded and were replaced with \uFFFD.',
+        ),
         findsOneWidget,
       );
       expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
@@ -104,11 +105,7 @@ void main() {
 
   group('FileViewerScreen - Error States', () {
     testWidgets('renders friendly error state for EMPTY file', (tester) async {
-      const file = OpenedFile(
-        name: 'blank.txt',
-        text: '',
-        error: 'EMPTY',
-      );
+      const file = OpenedFile(name: 'blank.txt', text: '', error: 'EMPTY');
 
       await tester.pumpWidget(buildTestWidget(file: file));
       await tester.pumpAndSettle();
@@ -118,12 +115,10 @@ void main() {
       expect(find.text('Save as note'), findsNothing);
     });
 
-    testWidgets('renders friendly error state for TOO_LARGE file', (tester) async {
-      const file = OpenedFile(
-        name: 'huge.txt',
-        text: '',
-        error: 'TOO_LARGE',
-      );
+    testWidgets('renders friendly error state for TOO_LARGE file', (
+      tester,
+    ) async {
+      const file = OpenedFile(name: 'huge.txt', text: '', error: 'TOO_LARGE');
 
       await tester.pumpWidget(buildTestWidget(file: file));
       await tester.pumpAndSettle();
@@ -134,11 +129,7 @@ void main() {
     });
 
     testWidgets('renders friendly error state for BINARY file', (tester) async {
-      const file = OpenedFile(
-        name: 'app.zip',
-        text: '',
-        error: 'BINARY',
-      );
+      const file = OpenedFile(name: 'app.zip', text: '', error: 'BINARY');
 
       await tester.pumpWidget(buildTestWidget(file: file));
       await tester.pumpAndSettle();
@@ -148,7 +139,9 @@ void main() {
       expect(find.text('Save as note'), findsNothing);
     });
 
-    testWidgets('renders friendly error state for UNREADABLE file', (tester) async {
+    testWidgets('renders friendly error state for UNREADABLE file', (
+      tester,
+    ) async {
       const file = OpenedFile(
         name: 'missing.txt',
         text: '',
@@ -165,42 +158,49 @@ void main() {
   });
 
   group('FileViewerScreen - Save As Note', () {
-    testWidgets('tapping Save as note inserts note with extracted title and body', (tester) async {
-      final fakeRepo = FakeNotesRepository();
-      const file = OpenedFile(
-        name: 'project_notes.md',
-        text: '# Project Spec\nEverything looks great.',
-      );
+    testWidgets(
+      'tapping Save as note inserts note with extracted title and body',
+      (tester) async {
+        final fakeRepo = FakeNotesRepository();
+        const file = OpenedFile(
+          name: 'project_notes.md',
+          text: '# Project Spec\nEverything looks great.',
+        );
 
-      await tester.pumpWidget(buildTestWidget(file: file, repository: fakeRepo));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          buildTestWidget(file: file, repository: fakeRepo),
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Save as note'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Save as note'));
+        await tester.pumpAndSettle();
 
-      expect(fakeRepo.notes.length, equals(1));
-      final inserted = fakeRepo.notes.first;
-      expect(inserted.title, equals('project_notes'));
-      expect(inserted.body, equals('# Project Spec\nEverything looks great.'));
-      expect(inserted.isLocked, isFalse);
-      expect(inserted.isChecklistMode, isFalse);
-    });
+        expect(fakeRepo.notes.length, equals(1));
+        final inserted = fakeRepo.notes.first;
+        expect(inserted.title, equals('project_notes'));
+        expect(
+          inserted.body,
+          equals('# Project Spec\nEverything looks great.'),
+        );
+        expect(inserted.isLocked, isFalse);
+        expect(inserted.isChecklistMode, isFalse);
+      },
+    );
 
-    testWidgets('renders DatabaseRecoveryScreen first if database is in recovery needed state', (tester) async {
-      const file = OpenedFile(
-        name: 'notes.txt',
-        text: 'Important note',
-      );
+    testWidgets(
+      'renders DatabaseRecoveryScreen first if database is in recovery needed state',
+      (tester) async {
+        const file = OpenedFile(name: 'notes.txt', text: 'Important note');
 
-      await tester.pumpWidget(buildTestWidget(
-        file: file,
-        dbStatus: DatabaseStatus.recoveryNeeded,
-      ));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          buildTestWidget(file: file, dbStatus: DatabaseStatus.recoveryNeeded),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.byType(DatabaseRecoveryScreen), findsOneWidget);
-      expect(find.text('Database Recovery'), findsOneWidget);
-      expect(find.text('Important note'), findsNothing);
-    });
+        expect(find.byType(DatabaseRecoveryScreen), findsOneWidget);
+        expect(find.text('Database Recovery'), findsOneWidget);
+        expect(find.text('Important note'), findsNothing);
+      },
+    );
   });
 }

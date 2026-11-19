@@ -130,12 +130,6 @@ abstract class AppLocalizations {
   /// **'Create'**
   String get create;
 
-  /// Standard done action
-  ///
-  /// In en, this message translates to:
-  /// **'Done'**
-  String get done;
-
   /// Standard close action
   ///
   /// In en, this message translates to:
@@ -280,23 +274,11 @@ abstract class AppLocalizations {
   /// **'Move {count, plural, =1{1 note} other{{count} notes}} to...'**
   String moveNotesToFolderTitle(num count);
 
-  /// Pluralized note count
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{0 notes} =1{1 note} other{{count} notes}}'**
-  String notesCount(num count);
-
   /// Section header for pinned notes
   ///
   /// In en, this message translates to:
   /// **'PINNED'**
   String get pinnedSectionHeader;
-
-  /// Section header for unpinned notes
-  ///
-  /// In en, this message translates to:
-  /// **'NOTES'**
-  String get otherNotesSectionHeader;
 
   /// Action to pin a note
   ///
@@ -484,12 +466,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{0 words} =1{1 word} other{{count} words}}'**
   String wordsCount(num count);
 
-  /// Character count display
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{0 characters} =1{1 character} other{{count} characters}}'**
-  String charactersCount(num count);
-
   /// Autosave status indicator when saved
   ///
   /// In en, this message translates to:
@@ -513,42 +489,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'None'**
   String get colorLabelNone;
-
-  /// Color label Red
-  ///
-  /// In en, this message translates to:
-  /// **'Red'**
-  String get colorLabelRed;
-
-  /// Color label Orange
-  ///
-  /// In en, this message translates to:
-  /// **'Orange'**
-  String get colorLabelOrange;
-
-  /// Color label Yellow
-  ///
-  /// In en, this message translates to:
-  /// **'Yellow'**
-  String get colorLabelYellow;
-
-  /// Color label Green
-  ///
-  /// In en, this message translates to:
-  /// **'Green'**
-  String get colorLabelGreen;
-
-  /// Color label Blue
-  ///
-  /// In en, this message translates to:
-  /// **'Blue'**
-  String get colorLabelBlue;
-
-  /// Color label Purple
-  ///
-  /// In en, this message translates to:
-  /// **'Purple'**
-  String get colorLabelPurple;
 
   /// Action to lock a note in the vault
   ///
@@ -586,30 +526,6 @@ abstract class AppLocalizations {
   /// **'Export Note'**
   String get exportNoteTitle;
 
-  /// Option to export note in Markdown format
-  ///
-  /// In en, this message translates to:
-  /// **'Export as Markdown (.md)'**
-  String get exportAsMarkdown;
-
-  /// Option to export note in plain text format
-  ///
-  /// In en, this message translates to:
-  /// **'Export as Plain Text (.txt)'**
-  String get exportAsText;
-
-  /// Snackbar message when export succeeds
-  ///
-  /// In en, this message translates to:
-  /// **'Note exported successfully'**
-  String get exportSuccess;
-
-  /// Snackbar message when export fails
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to export note'**
-  String get exportFailed;
-
   /// Snackbar message when a note is moved to trash
   ///
   /// In en, this message translates to:
@@ -646,30 +562,6 @@ abstract class AppLocalizations {
   /// **'Notes you lock will be encrypted and shown here.'**
   String get lockedNotesEmptyMessage;
 
-  /// Title for vault setup screen
-  ///
-  /// In en, this message translates to:
-  /// **'Set Up Vault'**
-  String get vaultSetupTitle;
-
-  /// Step title for credential selection in vault setup
-  ///
-  /// In en, this message translates to:
-  /// **'Choose Credential'**
-  String get vaultSetupStepSecret;
-
-  /// Step title for paper recovery key in vault setup
-  ///
-  /// In en, this message translates to:
-  /// **'Paper Recovery Key'**
-  String get vaultSetupStepRecovery;
-
-  /// Step title for confirming recovery key in vault setup
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm Recovery Key'**
-  String get vaultSetupStepConfirm;
-
   /// Credential type PIN
   ///
   /// In en, this message translates to:
@@ -681,48 +573,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pattern'**
   String get patternCredential;
-
-  /// Prompt to enter PIN
-  ///
-  /// In en, this message translates to:
-  /// **'Enter PIN'**
-  String get enterPin;
-
-  /// Prompt to re-enter PIN for confirmation
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm PIN'**
-  String get confirmPin;
-
-  /// Prompt to draw pattern
-  ///
-  /// In en, this message translates to:
-  /// **'Draw Pattern'**
-  String get enterPattern;
-
-  /// Prompt to re-draw pattern for confirmation
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm Pattern'**
-  String get confirmPattern;
-
-  /// Error message when entered PIN does not match confirmation
-  ///
-  /// In en, this message translates to:
-  /// **'PINs do not match. Please try again.'**
-  String get pinMismatch;
-
-  /// Error message when entered pattern does not match confirmation
-  ///
-  /// In en, this message translates to:
-  /// **'Patterns do not match. Please try again.'**
-  String get patternMismatch;
-
-  /// Error message when pattern has fewer than 4 points
-  ///
-  /// In en, this message translates to:
-  /// **'Connect at least 4 dots.'**
-  String get patternTooShort;
 
   /// Accessibility warning banner displayed on pattern setup screen
   ///
@@ -736,18 +586,6 @@ abstract class AppLocalizations {
   /// **'Use PIN instead'**
   String get usePinInstead;
 
-  /// Instruction to write down paper recovery key
-  ///
-  /// In en, this message translates to:
-  /// **'Write down your Paper Recovery Key'**
-  String get paperRecoveryKeyTitle;
-
-  /// Warning and explanation for the paper recovery key
-  ///
-  /// In en, this message translates to:
-  /// **'This 28-character key is the ONLY way to recover locked notes if you forget your secret. Write it on paper and keep it secure. Never store it digitally.'**
-  String get paperRecoveryKeyNotice;
-
   /// Checkbox or confirmation button indicating recovery key has been copied
   ///
   /// In en, this message translates to:
@@ -760,35 +598,11 @@ abstract class AppLocalizations {
   /// **'Enter your 28-character recovery key to confirm:'**
   String get verifyRecoveryKeyPrompt;
 
-  /// Label for specific group in recovery key verification
-  ///
-  /// In en, this message translates to:
-  /// **'Group #{number}'**
-  String wordNumber(int number);
-
-  /// Title for vault unlock screen
-  ///
-  /// In en, this message translates to:
-  /// **'Unlock Vault'**
-  String get vaultUnlockTitle;
-
   /// Error message when entering an incorrect vault secret
   ///
   /// In en, this message translates to:
   /// **'Incorrect secret. Please try again.'**
   String get incorrectSecret;
-
-  /// Lockout message indicating cooldown period
-  ///
-  /// In en, this message translates to:
-  /// **'Too many failed attempts. Try again in {seconds, plural, =1{1 second} other{{seconds} seconds}}.'**
-  String lockoutMessage(int seconds);
-
-  /// Button to navigate to recovery flow
-  ///
-  /// In en, this message translates to:
-  /// **'Forgot Secret?'**
-  String get forgotSecret;
 
   /// Screen title for recovering vault
   ///
@@ -796,23 +610,11 @@ abstract class AppLocalizations {
   /// **'Recover vault'**
   String get recoverVaultTitle;
 
-  /// Instruction on vault recovery screen
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your 28-character recovery key:'**
-  String get enterRecoveryKeyPrompt;
-
   /// Error message for invalid recovery key input
   ///
   /// In en, this message translates to:
   /// **'Invalid recovery key. Check for typing mistakes.'**
   String get invalidRecoveryKey;
-
-  /// Message upon successful recovery key verification
-  ///
-  /// In en, this message translates to:
-  /// **'Vault successfully recovered. Set a new credential.'**
-  String get recoverySuccess;
 
   /// Header title on first-run welcome screen
   ///
@@ -862,23 +664,11 @@ abstract class AppLocalizations {
   /// **'Protect private notes with AES-GCM encryption. A single 28-character paper recovery key secures both your vault and encrypted backups.'**
   String get welcomePrinciple3Desc;
 
-  /// Title for external file viewer screen
-  ///
-  /// In en, this message translates to:
-  /// **'File Viewer'**
-  String get fileViewerTitle;
-
   /// Action in file viewer to save external file as an app note
   ///
   /// In en, this message translates to:
   /// **'Save as note'**
   String get saveAsNoteAction;
-
-  /// Action and tooltip to toggle monospace font in file viewer
-  ///
-  /// In en, this message translates to:
-  /// **'Toggle monospace font'**
-  String get toggleMonospace;
 
   /// Error state message when opened external file exceeds 2 MB
   ///
@@ -934,12 +724,6 @@ abstract class AppLocalizations {
   /// **'Dark'**
   String get themeDark;
 
-  /// Settings item for trash auto-delete period
-  ///
-  /// In en, this message translates to:
-  /// **'Trash auto-delete period'**
-  String get trashRetentionTitle;
-
   /// Settings tile title for trash retention
   ///
   /// In en, this message translates to:
@@ -952,71 +736,17 @@ abstract class AppLocalizations {
   /// **'Trash retention period'**
   String get trashRetentionPeriod;
 
-  /// Settings section header for vault
-  ///
-  /// In en, this message translates to:
-  /// **'Vault & Security'**
-  String get vaultSecurityTitle;
-
   /// Settings item to change PIN or Pattern
   ///
   /// In en, this message translates to:
   /// **'Change Vault Secret'**
   String get changeSecret;
 
-  /// Settings item to view or re-record paper recovery key
-  ///
-  /// In en, this message translates to:
-  /// **'View Recovery Key'**
-  String get viewRecoveryKey;
-
-  /// Settings item to open system default apps screen
-  ///
-  /// In en, this message translates to:
-  /// **'Default Apps Settings'**
-  String get defaultAppsSettings;
-
-  /// Subtitle explaining default apps settings
-  ///
-  /// In en, this message translates to:
-  /// **'Set LeafLock as default text and Markdown reader'**
-  String get defaultAppsSettingsSubtitle;
-
   /// About navigation and screen title
   ///
   /// In en, this message translates to:
   /// **'About'**
   String get about;
-
-  /// App description shown on about screen
-  ///
-  /// In en, this message translates to:
-  /// **'A simple, polished, privacy-first notes application.'**
-  String get aboutDescription;
-
-  /// Section title on about screen
-  ///
-  /// In en, this message translates to:
-  /// **'Our Privacy Promise'**
-  String get privacyPromiseTitle;
-
-  /// Privacy promise text on about screen
-  ///
-  /// In en, this message translates to:
-  /// **'LeafLock never communicates over the network. Your notes never leave this physical device. There are zero analytics, zero trackers, and zero third-party ads.'**
-  String get privacyPromiseBody;
-
-  /// Section title for security boundaries
-  ///
-  /// In en, this message translates to:
-  /// **'Security Boundaries & Threat Model'**
-  String get securityBoundariesTitle;
-
-  /// Honest security explanation on about screen
-  ///
-  /// In en, this message translates to:
-  /// **'Locked notes are encrypted using AES-GCM with keys derived via PBKDF2 (200,000 iterations). However, if your device is rooted or compromised by malware with root privileges, encryption keys in memory could be extracted. Always safeguard your physical paper recovery key; anyone with physical access to your paper key can decrypt your locked notes.'**
-  String get securityBoundariesBody;
 
   /// App version display
   ///
@@ -1342,12 +1072,6 @@ abstract class AppLocalizations {
   /// **'Current: {type}'**
   String currentCredential(String type);
 
-  /// Settings title for nuclear vault reset
-  ///
-  /// In en, this message translates to:
-  /// **'Permanently delete vault and locked notes'**
-  String get permanentlyDeleteVault;
-
   /// Settings subtitle for nuclear vault reset
   ///
   /// In en, this message translates to:
@@ -1641,18 +1365,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unlock notes'**
   String get unlockNotes;
-
-  /// Loading message during unlock authentication
-  ///
-  /// In en, this message translates to:
-  /// **'Authenticating...'**
-  String get authenticatingSecret;
-
-  /// Loading message during vault recovery
-  ///
-  /// In en, this message translates to:
-  /// **'Recovering vault key...'**
-  String get recoveringVaultKey;
 
   /// Header prompt for current PIN verification
   ///
@@ -2030,12 +1742,6 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'An error occurred during recovery. Please try again.'**
-  String get recoveryErrorWithDetails;
-
-  /// Generic recovery error message
-  ///
-  /// In en, this message translates to:
-  /// **'An error occurred during recovery. Please try again.'**
   String get recoveryError;
 
   /// Validation error for short PIN
@@ -2067,12 +1773,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New secret set. Vault unlocked.'**
   String get newSecretSetVaultUnlocked;
-
-  /// Error message when vault recovery fails during execution
-  ///
-  /// In en, this message translates to:
-  /// **'Vault recovery failed. Please verify your recovery key and try again.'**
-  String get recoveryFailedWithDetails;
 
   /// Error message when vault recovery fails during execution
   ///
@@ -2127,24 +1827,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please enter your current secret.'**
   String get pleaseEnterCurrentSecret;
-
-  /// Option in reset dialog
-  ///
-  /// In en, this message translates to:
-  /// **'Reset with Current Secret'**
-  String get resetWithSecretOption;
-
-  /// Option in reset dialog
-  ///
-  /// In en, this message translates to:
-  /// **'Reset with Paper Recovery Key'**
-  String get resetWithRecoveryKeyOption;
-
-  /// Option in reset dialog
-  ///
-  /// In en, this message translates to:
-  /// **'Emergency 72-Hour Reset'**
-  String get resetWithDelayedGraceOption;
 
   /// Dialog title for resetting locked notes
   ///
@@ -2410,18 +2092,6 @@ abstract class AppLocalizations {
   /// **'Enter the 28-character paper recovery key you created during backup setup to link your locked notes vault.'**
   String get enterExistingPaperKeyForVaultPrompt;
 
-  /// Dialog title warning about recovery key regeneration
-  ///
-  /// In en, this message translates to:
-  /// **'Regenerating Recovery Key'**
-  String get regenerateKeyWarningTitle;
-
-  /// Warning message before or after regenerating recovery key
-  ///
-  /// In en, this message translates to:
-  /// **'Important: Backups created before this change will always require your previous paper key to restore. Keep your old paper key if you still need those backups.'**
-  String get regenerateKeyWarningMessage;
-
   /// Dialog title offering a new backup after recovery key rotation
   ///
   /// In en, this message translates to:
@@ -2463,12 +2133,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 folder restored} other{{count} folders restored}}'**
   String restoreSummaryFoldersRestored(int count);
-
-  /// Summary item showing count of restored locked notes
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 locked note restored} other{{count} locked notes restored}}'**
-  String restoreSummaryLockedNotesRestored(int count);
 
   /// Summary item showing count of locked notes skipped due to vault mismatch
   ///
@@ -2554,12 +2218,6 @@ abstract class AppLocalizations {
   /// **'Share backup file'**
   String get shareBackupAction;
 
-  /// Button to save backup file via Storage Access Framework
-  ///
-  /// In en, this message translates to:
-  /// **'Save to device'**
-  String get saveToFileAction;
-
   /// Friendly error message when backup creation or export fails
   ///
   /// In en, this message translates to:
@@ -2583,12 +2241,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not create safety copy of database. Restore was cancelled.'**
   String get restoreSafetyCopyFailed;
-
-  /// Error message when safety copy file size differs from source database
-  ///
-  /// In en, this message translates to:
-  /// **'Safety copy size mismatch. Restore was cancelled.'**
-  String get restoreSafetyCopySizeMismatch;
 
   /// Error message when backup contents fail schema or data validation
   ///

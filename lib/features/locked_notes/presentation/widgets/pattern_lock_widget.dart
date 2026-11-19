@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/spacing.dart';
 
@@ -110,7 +111,9 @@ class _PatternLockWidgetState extends State<PatternLockWidget> {
               width: boardDimension,
               height: boardDimension,
               decoration: BoxDecoration(
-                color: isDark ? theme.colorScheme.surfaceContainerHighest : theme.colorScheme.surface,
+                color: isDark
+                    ? theme.colorScheme.surfaceContainerHighest
+                    : theme.colorScheme.surface,
                 borderRadius: AppSpacing.borderRadiusMd,
                 border: Border.all(
                   color: (widget.isError && _currentTouch == null)
@@ -121,7 +124,10 @@ class _PatternLockWidgetState extends State<PatternLockWidget> {
               ),
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final size = Size(constraints.maxWidth, constraints.maxHeight);
+                  final size = Size(
+                    constraints.maxWidth,
+                    constraints.maxHeight,
+                  );
                   return GestureDetector(
                     onPanStart: (d) => _onPanStart(d, size),
                     onPanUpdate: (d) => _onPanUpdate(d, size),

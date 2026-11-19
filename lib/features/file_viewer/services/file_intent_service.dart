@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+
 import '../domain/file_decoder.dart';
 
 /// Service responsible for receiving files opened via Android ACTION_VIEW intents
@@ -24,7 +25,10 @@ class FileIntentService {
       if (call.method == 'onFileOpened') {
         final arguments = call.arguments;
         if (arguments is Map) {
-          final file = FileDecoder.decodePayload(arguments, isFromExternalApp: true);
+          final file = FileDecoder.decodePayload(
+            arguments,
+            isFromExternalApp: true,
+          );
           router.push('/file-viewer', extra: file);
         }
       }

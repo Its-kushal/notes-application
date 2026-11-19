@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+
 import '../notes/domain/checklist_item.dart';
 import '../notes/domain/note.dart';
 
@@ -32,9 +34,28 @@ class ExportService {
   static const int maxBaseFileNameLength = 100;
 
   static const Set<String> _windowsReservedNames = {
-    'CON', 'PRN', 'AUX', 'NUL',
-    'COM1', 'COM2', 'COM3', 'COM4', 'COM5', 'COM6', 'COM7', 'COM8', 'COM9',
-    'LPT1', 'LPT2', 'LPT3', 'LPT4', 'LPT5', 'LPT6', 'LPT7', 'LPT8', 'LPT9',
+    'CON',
+    'PRN',
+    'AUX',
+    'NUL',
+    'COM1',
+    'COM2',
+    'COM3',
+    'COM4',
+    'COM5',
+    'COM6',
+    'COM7',
+    'COM8',
+    'COM9',
+    'LPT1',
+    'LPT2',
+    'LPT3',
+    'LPT4',
+    'LPT5',
+    'LPT6',
+    'LPT7',
+    'LPT8',
+    'LPT9',
   };
 
   /// Cleans up any staged export files in the cache directory.
@@ -96,7 +117,9 @@ class ExportService {
     var candidate = baseFileName;
     var counter = 1;
     final dotIndex = baseFileName.lastIndexOf('.');
-    final name = dotIndex != -1 ? baseFileName.substring(0, dotIndex) : baseFileName;
+    final name = dotIndex != -1
+        ? baseFileName.substring(0, dotIndex)
+        : baseFileName;
     final ext = dotIndex != -1 ? baseFileName.substring(dotIndex) : '';
 
     while (File('$directoryPath/$candidate').existsSync()) {
@@ -183,7 +206,10 @@ class ExportService {
 
   /// Saves the note to device via Storage Access Framework (SAF) using FilePicker.saveFile.
   /// Returns the saved file URI/path as string or null if cancelled.
-  static Future<String?> saveToDevice(Note note, {bool showTimestamps = true}) async {
+  static Future<String?> saveToDevice(
+    Note note, {
+    bool showTimestamps = true,
+  }) async {
     if (note.isLocked) {
       throw const ExportSecurityException('Locked notes cannot be exported.');
     }

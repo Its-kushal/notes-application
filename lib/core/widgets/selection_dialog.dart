@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../l10n/l10n_extension.dart';
 import '../constants/app_colors.dart';
 
@@ -103,7 +104,11 @@ class SelectionDialog extends StatelessWidget {
               if (i > 0) const Divider(),
               if (sections[i].title != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 4.0, bottom: 4.0, left: 8.0),
+                  padding: const EdgeInsets.only(
+                    top: 4.0,
+                    bottom: 4.0,
+                    left: 8.0,
+                  ),
                   child: Text(
                     sections[i].title!,
                     style: theme.textTheme.labelLarge,

@@ -28,9 +28,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get create => 'Create';
 
   @override
-  String get done => 'Done';
-
-  @override
   String get close => 'Close';
 
   @override
@@ -118,27 +115,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String notesCount(num count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
-      locale: localeName,
-    );
-    final String countString = countNumberFormat.format(count);
-
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$countString notes',
-      one: '1 note',
-      zero: '0 notes',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get pinnedSectionHeader => 'PINNED';
-
-  @override
-  String get otherNotesSectionHeader => 'NOTES';
 
   @override
   String get pin => 'Pin';
@@ -276,23 +253,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String charactersCount(num count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
-      locale: localeName,
-    );
-    final String countString = countNumberFormat.format(count);
-
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$countString characters',
-      one: '1 character',
-      zero: '0 characters',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get savedStatus => 'Saved';
 
   @override
@@ -303,24 +263,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get colorLabelNone => 'None';
-
-  @override
-  String get colorLabelRed => 'Red';
-
-  @override
-  String get colorLabelOrange => 'Orange';
-
-  @override
-  String get colorLabelYellow => 'Yellow';
-
-  @override
-  String get colorLabelGreen => 'Green';
-
-  @override
-  String get colorLabelBlue => 'Blue';
-
-  @override
-  String get colorLabelPurple => 'Purple';
 
   @override
   String get lockNote => 'Lock note';
@@ -342,18 +284,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportNoteTitle => 'Export Note';
 
   @override
-  String get exportAsMarkdown => 'Export as Markdown (.md)';
-
-  @override
-  String get exportAsText => 'Export as Plain Text (.txt)';
-
-  @override
-  String get exportSuccess => 'Note exported successfully';
-
-  @override
-  String get exportFailed => 'Failed to export note';
-
-  @override
   String get noteMovedToTrash => 'Note moved to trash';
 
   @override
@@ -373,43 +303,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Notes you lock will be encrypted and shown here.';
 
   @override
-  String get vaultSetupTitle => 'Set Up Vault';
-
-  @override
-  String get vaultSetupStepSecret => 'Choose Credential';
-
-  @override
-  String get vaultSetupStepRecovery => 'Paper Recovery Key';
-
-  @override
-  String get vaultSetupStepConfirm => 'Confirm Recovery Key';
-
-  @override
   String get pinCredential => 'PIN';
 
   @override
   String get patternCredential => 'Pattern';
-
-  @override
-  String get enterPin => 'Enter PIN';
-
-  @override
-  String get confirmPin => 'Confirm PIN';
-
-  @override
-  String get enterPattern => 'Draw Pattern';
-
-  @override
-  String get confirmPattern => 'Confirm Pattern';
-
-  @override
-  String get pinMismatch => 'PINs do not match. Please try again.';
-
-  @override
-  String get patternMismatch => 'Patterns do not match. Please try again.';
-
-  @override
-  String get patternTooShort => 'Connect at least 4 dots.';
 
   @override
   String get patternAccessibilityNotice =>
@@ -419,13 +316,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usePinInstead => 'Use PIN instead';
 
   @override
-  String get paperRecoveryKeyTitle => 'Write down your Paper Recovery Key';
-
-  @override
-  String get paperRecoveryKeyNotice =>
-      'This 28-character key is the ONLY way to recover locked notes if you forget your secret. Write it on paper and keep it secure. Never store it digitally.';
-
-  @override
   String get iHaveWrittenItDown => 'I have written it down';
 
   @override
@@ -433,43 +323,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Enter your 28-character recovery key to confirm:';
 
   @override
-  String wordNumber(int number) {
-    return 'Group #$number';
-  }
-
-  @override
-  String get vaultUnlockTitle => 'Unlock Vault';
-
-  @override
   String get incorrectSecret => 'Incorrect secret. Please try again.';
-
-  @override
-  String lockoutMessage(int seconds) {
-    String _temp0 = intl.Intl.pluralLogic(
-      seconds,
-      locale: localeName,
-      other: '$seconds seconds',
-      one: '1 second',
-    );
-    return 'Too many failed attempts. Try again in $_temp0.';
-  }
-
-  @override
-  String get forgotSecret => 'Forgot Secret?';
 
   @override
   String get recoverVaultTitle => 'Recover vault';
 
   @override
-  String get enterRecoveryKeyPrompt => 'Enter your 28-character recovery key:';
-
-  @override
   String get invalidRecoveryKey =>
       'Invalid recovery key. Check for typing mistakes.';
-
-  @override
-  String get recoverySuccess =>
-      'Vault successfully recovered. Set a new credential.';
 
   @override
   String get welcomeTitle => 'LeafLock';
@@ -500,13 +361,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Protect private notes with AES-GCM encryption. A single 28-character paper recovery key secures both your vault and encrypted backups.';
 
   @override
-  String get fileViewerTitle => 'File Viewer';
-
-  @override
   String get saveAsNoteAction => 'Save as note';
-
-  @override
-  String get toggleMonospace => 'Toggle monospace font';
 
   @override
   String get errorFileTooLarge =>
@@ -539,50 +394,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeDark => 'Dark';
 
   @override
-  String get trashRetentionTitle => 'Trash auto-delete period';
-
-  @override
   String get trashRetention => 'Trash retention';
 
   @override
   String get trashRetentionPeriod => 'Trash retention period';
 
   @override
-  String get vaultSecurityTitle => 'Vault & Security';
-
-  @override
   String get changeSecret => 'Change Vault Secret';
 
   @override
-  String get viewRecoveryKey => 'View Recovery Key';
-
-  @override
-  String get defaultAppsSettings => 'Default Apps Settings';
-
-  @override
-  String get defaultAppsSettingsSubtitle =>
-      'Set LeafLock as default text and Markdown reader';
-
-  @override
   String get about => 'About';
-
-  @override
-  String get aboutDescription =>
-      'A simple, polished, privacy-first notes application.';
-
-  @override
-  String get privacyPromiseTitle => 'Our Privacy Promise';
-
-  @override
-  String get privacyPromiseBody =>
-      'LeafLock never communicates over the network. Your notes never leave this physical device. There are zero analytics, zero trackers, and zero third-party ads.';
-
-  @override
-  String get securityBoundariesTitle => 'Security Boundaries & Threat Model';
-
-  @override
-  String get securityBoundariesBody =>
-      'Locked notes are encrypted using AES-GCM with keys derived via PBKDF2 (200,000 iterations). However, if your device is rooted or compromised by malware with root privileges, encryption keys in memory could be extracted. Always safeguard your physical paper recovery key; anyone with physical access to your paper key can decrypt your locked notes.';
 
   @override
   String appVersion(String version) {
@@ -799,10 +620,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get permanentlyDeleteVault =>
-      'Permanently delete vault and locked notes';
-
-  @override
   String get permanentlyDeleteVaultSubtitle =>
       'Permanently delete all locked notes and vault';
 
@@ -980,12 +797,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unlockNotes => 'Unlock notes';
-
-  @override
-  String get authenticatingSecret => 'Authenticating...';
-
-  @override
-  String get recoveringVaultKey => 'Recovering vault key...';
 
   @override
   String get currentPinPrompt => 'Enter your current PIN';
@@ -1213,10 +1024,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Incorrect recovery key. Please check your paper copy.';
 
   @override
-  String get recoveryErrorWithDetails =>
-      'An error occurred during recovery. Please try again.';
-
-  @override
   String get recoveryError =>
       'An error occurred during recovery. Please try again.';
 
@@ -1235,10 +1042,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get newSecretSetVaultUnlocked => 'New secret set. Vault unlocked.';
-
-  @override
-  String get recoveryFailedWithDetails =>
-      'Vault recovery failed. Please verify your recovery key and try again.';
 
   @override
   String get recoveryFailed =>
@@ -1269,15 +1072,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pleaseEnterCurrentSecret => 'Please enter your current secret.';
-
-  @override
-  String get resetWithSecretOption => 'Reset with Current Secret';
-
-  @override
-  String get resetWithRecoveryKeyOption => 'Reset with Paper Recovery Key';
-
-  @override
-  String get resetWithDelayedGraceOption => 'Emergency 72-Hour Reset';
 
   @override
   String get resetLockedNotesTitle => 'Reset locked notes?';
@@ -1428,13 +1222,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Enter the 28-character paper recovery key you created during backup setup to link your locked notes vault.';
 
   @override
-  String get regenerateKeyWarningTitle => 'Regenerating Recovery Key';
-
-  @override
-  String get regenerateKeyWarningMessage =>
-      'Important: Backups created before this change will always require your previous paper key to restore. Keep your old paper key if you still need those backups.';
-
-  @override
   String get regenerateKeyOfferBackupTitle => 'Create New Backup?';
 
   @override
@@ -1468,17 +1255,6 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$count folders restored',
       one: '1 folder restored',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String restoreSummaryLockedNotesRestored(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count locked notes restored',
-      one: '1 locked note restored',
     );
     return '$_temp0';
   }
@@ -1541,9 +1317,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shareBackupAction => 'Share backup file';
 
   @override
-  String get saveToFileAction => 'Save to device';
-
-  @override
   String get backupFailed => 'Backup failed. Please try again.';
 
   @override
@@ -1555,10 +1328,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get restoreSafetyCopyFailed =>
       'Could not create safety copy of database. Restore was cancelled.';
-
-  @override
-  String get restoreSafetyCopySizeMismatch =>
-      'Safety copy size mismatch. Restore was cancelled.';
 
   @override
   String get restoreInvalidData =>

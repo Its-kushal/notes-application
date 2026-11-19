@@ -16,7 +16,10 @@ class OpenedFile {
 
   bool get isSuccess => error == null;
 
-  factory OpenedFile.fromMap(Map<dynamic, dynamic> map, {bool isFromExternalApp = true}) {
+  factory OpenedFile.fromMap(
+    Map<dynamic, dynamic> map, {
+    bool isFromExternalApp = true,
+  }) {
     return OpenedFile(
       name: map['name'] as String? ?? 'Untitled Note',
       text: map['text'] as String? ?? '',

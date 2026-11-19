@@ -1,4 +1,5 @@
 import 'dart:math';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Service responsible for managing the 256-bit SQLCipher database encryption key
@@ -8,18 +9,19 @@ class DatabaseKeyService {
   static const String _dbKeyStorageKey = 'sqlcipher_db_key_v1';
 
   DatabaseKeyService({FlutterSecureStorage? secureStorage})
-      : _secureStorage = secureStorage ??
-            const FlutterSecureStorage(
-              aOptions: AndroidOptions(
-                resetOnError: false,
-              ),
-            );
+    : _secureStorage =
+          secureStorage ??
+          const FlutterSecureStorage(
+            aOptions: AndroidOptions(resetOnError: false),
+          );
 
   /// Retrieves the existing 256-bit SQLCipher raw key in "x'HEX'" format.
   /// If [createNewIfMissing] is true, generates and stores a new 256-bit cryptographically
   /// secure key.
   /// Throws if Keystore read fails or if key is missing and [createNewIfMissing] is false.
-  Future<String> getOrCreateRawDatabaseKey({required bool createNewIfMissing}) async {
+  Future<String> getOrCreateRawDatabaseKey({
+    required bool createNewIfMissing,
+  }) async {
     try {
       final existingKeyHex = await _secureStorage.read(key: _dbKeyStorageKey);
       if (existingKeyHex != null && existingKeyHex.length == 64) {
@@ -33,7 +35,9 @@ class DatabaseKeyService {
       // Generate a new 256-bit (32-byte) cryptographically secure key
       final secureRandom = Random.secure();
       final keyBytes = List<int>.generate(32, (_) => secureRandom.nextInt(256));
-      final hexKey = keyBytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+      final hexKey = keyBytes
+          .map((b) => b.toRadixString(16).padLeft(2, '0'))
+          .join();
 
       await _secureStorage.write(key: _dbKeyStorageKey, value: hexKey);
       return "x'$hexKey'";
@@ -41,7 +45,9 @@ class DatabaseKeyService {
       if (!createNewIfMissing) {
         rethrow;
       }
-      throw StateError('Failed to access or initialize hardware Keystore key: $e');
+      throw StateError(
+        'Failed to access or initialize hardware Keystore key: $e',
+      );
     }
   }
 

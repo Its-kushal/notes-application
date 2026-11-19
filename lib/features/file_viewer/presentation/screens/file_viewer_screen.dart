@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../app.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_recovery_screen.dart';
 import '../../../../core/theme/spacing.dart';
 import '../../../../core/widgets/shared_widgets.dart';
+
 import 'package:leaflock/l10n/l10n_extension.dart';
+
 import '../../../notes/domain/note.dart';
 import '../../../notes/presentation/controllers/notes_providers.dart';
 import '../../domain/file_decoder.dart';
@@ -16,10 +19,7 @@ import '../../domain/opened_file.dart';
 class FileViewerScreen extends ConsumerStatefulWidget {
   final OpenedFile file;
 
-  const FileViewerScreen({
-    super.key,
-    required this.file,
-  });
+  const FileViewerScreen({super.key, required this.file});
 
   @override
   ConsumerState<FileViewerScreen> createState() => _FileViewerScreenState();
@@ -45,7 +45,9 @@ class _FileViewerScreenState extends ConsumerState<FileViewerScreen> {
         result.add(line);
       } else {
         for (int i = 0; i < line.length; i += maxChunkChars) {
-          final end = (i + maxChunkChars < line.length) ? i + maxChunkChars : line.length;
+          final end = (i + maxChunkChars < line.length)
+              ? i + maxChunkChars
+              : line.length;
           result.add(line.substring(i, end));
         }
       }
@@ -91,10 +93,7 @@ class _FileViewerScreenState extends ConsumerState<FileViewerScreen> {
       }
     } catch (_) {
       if (mounted) {
-        AppSnackBar.show(
-          context,
-          message: l10n.failedToSaveNoteRetry,
-        );
+        AppSnackBar.show(context, message: l10n.failedToSaveNoteRetry);
         setState(() => _isSaving = false);
       }
     }
@@ -189,7 +188,9 @@ class _FileViewerScreenState extends ConsumerState<FileViewerScreen> {
             if (!isError && widget.file.text.isNotEmpty) ...[
               IconButton(
                 icon: Icon(
-                  _isMonospace ? Icons.font_download : Icons.font_download_outlined,
+                  _isMonospace
+                      ? Icons.font_download
+                      : Icons.font_download_outlined,
                 ),
                 tooltip: _isMonospace
                     ? l10n.variableWidthFontTooltip
@@ -238,7 +239,9 @@ class _FileViewerScreenState extends ConsumerState<FileViewerScreen> {
                       ),
                       padding: AppSpacing.paddingSm,
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.errorContainer.withValues(alpha: 0.4),
+                        color: theme.colorScheme.errorContainer.withValues(
+                          alpha: 0.4,
+                        ),
                         borderRadius: AppSpacing.borderRadiusSm,
                         border: Border.all(
                           color: theme.colorScheme.error.withValues(alpha: 0.5),

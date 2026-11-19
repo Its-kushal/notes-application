@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leaflock/core/crypto/kdf_service.dart';
 import 'package:leaflock/core/crypto/vault_service.dart';
@@ -40,7 +41,10 @@ void main() {
     });
 
     test('1. lockNote transaction rollback on midway failure', () async {
-      final note = Note.create(title: 'Clear Title', body: 'Confidential message');
+      final note = Note.create(
+        title: 'Clear Title',
+        body: 'Confidential message',
+      );
       await repository.insertNote(note);
 
       // Inject midway failure: Execute note locking update inside a transaction, then throw
@@ -134,9 +138,19 @@ void main() {
       await expectLater(
         db.transaction((txn) async {
           // Update n1
-          await txn.update('notes', {'trashed_at': now}, where: 'id = ?', whereArgs: [n1.id]);
+          await txn.update(
+            'notes',
+            {'trashed_at': now},
+            where: 'id = ?',
+            whereArgs: [n1.id],
+          );
           // Update n2
-          await txn.update('notes', {'trashed_at': now}, where: 'id = ?', whereArgs: [n2.id]);
+          await txn.update(
+            'notes',
+            {'trashed_at': now},
+            where: 'id = ?',
+            whereArgs: [n2.id],
+          );
           // Midway crash before n3
           throw StateError('Injected crash midway through bulk trash');
         }),
@@ -162,8 +176,18 @@ void main() {
 
       await expectLater(
         db.transaction((txn) async {
-          await txn.update('notes', {'is_archived': 1}, where: 'id = ?', whereArgs: [n1.id]);
-          await txn.update('notes', {'is_archived': 1}, where: 'id = ?', whereArgs: [n2.id]);
+          await txn.update(
+            'notes',
+            {'is_archived': 1},
+            where: 'id = ?',
+            whereArgs: [n1.id],
+          );
+          await txn.update(
+            'notes',
+            {'is_archived': 1},
+            where: 'id = ?',
+            whereArgs: [n2.id],
+          );
           throw StateError('Injected crash midway through bulk archive');
         }),
         throwsA(isA<StateError>()),
@@ -220,14 +244,10 @@ void main() {
       // Simulate changeSecret failure midway
       await expectLater(
         db.transaction((txn) async {
-          await txn.update(
-            'vault_metadata',
-            {
-              'salt': Uint8List(16),
-              'wrapped_vault_key': Uint8List(32),
-            },
-            where: 'id = 1',
-          );
+          await txn.update('vault_metadata', {
+            'salt': Uint8List(16),
+            'wrapped_vault_key': Uint8List(32),
+          }, where: 'id = 1');
           throw StateError('Injected midway failure during changeSecret');
         }),
         throwsA(isA<StateError>()),
@@ -237,77 +257,84 @@ void main() {
       final rolledBackMeta = await vaultService.getVaultMetadata();
       expect(rolledBackMeta, isNotNull);
       expect(rolledBackMeta!.salt, equals(originalMeta!.salt));
-      expect(rolledBackMeta.wrappedVaultKey, equals(originalMeta.wrappedVaultKey));
+      expect(
+        rolledBackMeta.wrappedVaultKey,
+        equals(originalMeta.wrappedVaultKey),
+      );
 
       // Verifying authentication with old secret still succeeds
       await vaultService.unlockVault('123456');
       expect(vaultService.isUnlocked, isTrue);
     });
 
-    test('7. generate recovery key transaction rollback on midway failure', () async {
-      await vaultService.setupVault(
-        secret: '123456',
-        credentialType: CredentialType.pin,
-        iterations: 1,
-      );
+    test(
+      '7. generate recovery key transaction rollback on midway failure',
+      () async {
+        await vaultService.setupVault(
+          secret: '123456',
+          credentialType: CredentialType.pin,
+          iterations: 1,
+        );
 
-      expect(await vaultService.hasRecoveryKey(), isFalse);
+        expect(await vaultService.hasRecoveryKey(), isFalse);
 
-      // Attempt createOrUpdateRecoveryKey with midway transaction failure
-      await expectLater(
-        db.transaction((txn) async {
-          await txn.update(
-            'vault_metadata',
-            {
+        // Attempt createOrUpdateRecoveryKey with midway transaction failure
+        await expectLater(
+          db.transaction((txn) async {
+            await txn.update('vault_metadata', {
               'recovery_wrapped_key': Uint8List.fromList([1, 2, 3]),
               'recovery_salt': Uint8List(16),
-            },
-            where: 'id = 1',
-          );
-          throw StateError('Injected midway failure during recovery key generation');
-        }),
-        throwsA(isA<StateError>()),
-      );
+            }, where: 'id = 1');
+            throw StateError(
+              'Injected midway failure during recovery key generation',
+            );
+          }),
+          throwsA(isA<StateError>()),
+        );
 
-      // Assert full rollback: hasRecoveryKey remains false
-      expect(await vaultService.hasRecoveryKey(), isFalse);
-    });
+        // Assert full rollback: hasRecoveryKey remains false
+        expect(await vaultService.hasRecoveryKey(), isFalse);
+      },
+    );
 
-    test('8. multi-row insert transaction rollback on midway failure', () async {
-      final initialNotes = await repository.getActiveNotes();
-      final initialCount = initialNotes.length;
+    test(
+      '8. multi-row insert transaction rollback on midway failure',
+      () async {
+        final initialNotes = await repository.getActiveNotes();
+        final initialCount = initialNotes.length;
 
-      // Batch insert of 30 notes with failure injected at note 15
-      await expectLater(
-        db.transaction((txn) async {
-          for (int i = 1; i <= 30; i++) {
-            if (i == 15) {
-              throw StateError('Injected midway abort at row $i');
+        // Batch insert of 30 notes with failure injected at note 15
+        await expectLater(
+          db.transaction((txn) async {
+            for (int i = 1; i <= 30; i++) {
+              if (i == 15) {
+                throw StateError('Injected midway abort at row $i');
+              }
+              await txn.insert('notes', {
+                'id': 'batch_test_$i',
+                'title': 'Batch Note $i',
+                'body': 'Body $i',
+                'is_checklist_mode': 0,
+                'is_pinned': 0,
+                'is_archived': 0,
+                'is_locked': 0,
+                'color_label': 0,
+                'created_at': DateTime.now().millisecondsSinceEpoch,
+                'updated_at': DateTime.now().millisecondsSinceEpoch,
+                'word_count': 2,
+              });
             }
-            await txn.insert('notes', {
-              'id': 'batch_test_$i',
-              'title': 'Batch Note $i',
-              'body': 'Body $i',
-              'is_checklist_mode': 0,
-              'is_pinned': 0,
-              'is_archived': 0,
-              'is_locked': 0,
-              'color_label': 0,
-              'created_at': DateTime.now().millisecondsSinceEpoch,
-              'updated_at': DateTime.now().millisecondsSinceEpoch,
-              'word_count': 2,
-            });
-          }
-        }),
-        throwsA(isA<StateError>()),
-      );
+          }),
+          throwsA(isA<StateError>()),
+        );
 
-      // Assert full rollback: exactly initialCount notes remain; 0 intermediate rows persisted
-      final notesAfter = await repository.getActiveNotes();
-      expect(notesAfter.length, equals(initialCount));
-      final checkRow = await repository.getNoteById('batch_test_1');
-      expect(checkRow, isNull);
-    });
+        // Assert full rollback: exactly initialCount notes remain; 0 intermediate rows persisted
+        final notesAfter = await repository.getActiveNotes();
+        expect(notesAfter.length, equals(initialCount));
+        final checkRow = await repository.getNoteById('batch_test_1');
+        expect(checkRow, isNull);
+      },
+    );
 
     test('9. migration transaction rollback on midway failure', () async {
       // Create a dedicated isolated test database with schema version 1
@@ -316,7 +343,9 @@ void main() {
         options: OpenDatabaseOptions(
           version: 1,
           onCreate: (db, version) async {
-            await db.execute('CREATE TABLE notes (id TEXT PRIMARY KEY, title TEXT, body TEXT);');
+            await db.execute(
+              'CREATE TABLE notes (id TEXT PRIMARY KEY, title TEXT, body TEXT);',
+            );
             await db.execute('PRAGMA user_version = 1;');
           },
         ),
@@ -351,9 +380,16 @@ void main() {
 
       final columns = await tempDb.rawQuery("PRAGMA table_info('notes');");
       final colNames = columns.map((c) => c['name'] as String).toList();
-      expect(colNames.contains('category'), isFalse, reason: 'category column must be rolled back');
+      expect(
+        colNames.contains('category'),
+        isFalse,
+        reason: 'category column must be rolled back',
+      );
 
-      final note = (await tempDb.query('notes', where: "id = 'v1_note'")).firstOrNull;
+      final note = (await tempDb.query(
+        'notes',
+        where: "id = 'v1_note'",
+      )).firstOrNull;
       expect(note, isNotNull);
       expect(note!['title'], equals('V1 Note'));
 

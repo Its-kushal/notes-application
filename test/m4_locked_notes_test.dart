@@ -50,58 +50,69 @@ void main() {
       await appDb.close();
     });
 
-    test('Round-trip encryption & decryption for text note and checklist note', () async {
-      // 1. Setup vault
-      await vaultService.setupVault(
-        secret: '123456',
-        credentialType: CredentialType.pin,
-        iterations: 1000,
-      );
-      expect(vaultService.isUnlocked, isTrue);
-      final vaultKey = vaultService.vaultKey!;
+    test(
+      'Round-trip encryption & decryption for text note and checklist note',
+      () async {
+        // 1. Setup vault
+        await vaultService.setupVault(
+          secret: '123456',
+          credentialType: CredentialType.pin,
+          iterations: 1000,
+        );
+        expect(vaultService.isUnlocked, isTrue);
+        final vaultKey = vaultService.vaultKey!;
 
-      // 2. Create text note and lock it
-      final textNote = Note.create(
-        title: 'Secret Text Title',
-        body: 'Confidential body content',
-      );
-      await repo.insertNote(textNote);
-      await repo.lockNote(textNote.id, vaultKey);
+        // 2. Create text note and lock it
+        final textNote = Note.create(
+          title: 'Secret Text Title',
+          body: 'Confidential body content',
+        );
+        await repo.insertNote(textNote);
+        await repo.lockNote(textNote.id, vaultKey);
 
-      // Verify decrypted locked note
-      final decryptedTextNote = await repo.getLockedNoteById(textNote.id, vaultKey);
-      expect(decryptedTextNote, isNotNull);
-      expect(decryptedTextNote!.title, equals('Secret Text Title'));
-      expect(decryptedTextNote.body, equals('Confidential body content'));
-      expect(decryptedTextNote.isLocked, isTrue);
+        // Verify decrypted locked note
+        final decryptedTextNote = await repo.getLockedNoteById(
+          textNote.id,
+          vaultKey,
+        );
+        expect(decryptedTextNote, isNotNull);
+        expect(decryptedTextNote!.title, equals('Secret Text Title'));
+        expect(decryptedTextNote.body, equals('Confidential body content'));
+        expect(decryptedTextNote.isLocked, isTrue);
 
-      // 3. Create checklist note and lock it
-      final items = [
-        ChecklistItem(id: 'c1', text: 'Task 1', isChecked: true),
-        ChecklistItem(id: 'c2', text: 'Task 2', isChecked: false),
-      ];
-      final checklistNote = Note.create(
-        title: 'Secret Checklist',
-        body: ChecklistItem.toPlainText(items),
-        checklistJson: ChecklistItem.encodeList(items),
-        isChecklistMode: true,
-      );
-      await repo.insertNote(checklistNote);
-      await repo.lockNote(checklistNote.id, vaultKey);
+        // 3. Create checklist note and lock it
+        final items = [
+          ChecklistItem(id: 'c1', text: 'Task 1', isChecked: true),
+          ChecklistItem(id: 'c2', text: 'Task 2', isChecked: false),
+        ];
+        final checklistNote = Note.create(
+          title: 'Secret Checklist',
+          body: ChecklistItem.toPlainText(items),
+          checklistJson: ChecklistItem.encodeList(items),
+          isChecklistMode: true,
+        );
+        await repo.insertNote(checklistNote);
+        await repo.lockNote(checklistNote.id, vaultKey);
 
-      final decryptedChecklistNote = await repo.getLockedNoteById(checklistNote.id, vaultKey);
-      expect(decryptedChecklistNote, isNotNull);
-      expect(decryptedChecklistNote!.title, equals('Secret Checklist'));
-      expect(decryptedChecklistNote.isChecklistMode, isTrue);
-      expect(decryptedChecklistNote.checklistJson, isNotNull);
+        final decryptedChecklistNote = await repo.getLockedNoteById(
+          checklistNote.id,
+          vaultKey,
+        );
+        expect(decryptedChecklistNote, isNotNull);
+        expect(decryptedChecklistNote!.title, equals('Secret Checklist'));
+        expect(decryptedChecklistNote.isChecklistMode, isTrue);
+        expect(decryptedChecklistNote.checklistJson, isNotNull);
 
-      final parsedItems = ChecklistItem.parseList(decryptedChecklistNote.checklistJson);
-      expect(parsedItems.length, equals(2));
-      expect(parsedItems[0].text, equals('Task 1'));
-      expect(parsedItems[0].isChecked, isTrue);
-      expect(parsedItems[1].text, equals('Task 2'));
-      expect(parsedItems[1].isChecked, isFalse);
-    });
+        final parsedItems = ChecklistItem.parseList(
+          decryptedChecklistNote.checklistJson,
+        );
+        expect(parsedItems.length, equals(2));
+        expect(parsedItems[0].text, equals('Task 1'));
+        expect(parsedItems[0].isChecked, isTrue);
+        expect(parsedItems[1].text, equals('Task 2'));
+        expect(parsedItems[1].isChecked, isFalse);
+      },
+    );
 
     test('Ciphertext tampering (flip a byte) fails authentication', () async {
       await vaultService.setupVault(
@@ -122,7 +133,9 @@ void main() {
         where: 'id = ?',
         whereArgs: [note.id],
       );
-      final rawPayload = Uint8List.fromList(rows.first['encrypted_payload'] as List<int>);
+      final rawPayload = Uint8List.fromList(
+        rows.first['encrypted_payload'] as List<int>,
+      );
 
       // Tamper with first byte
       rawPayload[0] ^= 0xFF;
@@ -157,7 +170,11 @@ void main() {
       await repo.lockNote(noteA.id, vaultKey);
       await repo.lockNote(noteB.id, vaultKey);
 
-      final rowA = (await appDb.database.query('notes', where: 'id = ?', whereArgs: [noteA.id])).first;
+      final rowA = (await appDb.database.query(
+        'notes',
+        where: 'id = ?',
+        whereArgs: [noteA.id],
+      )).first;
 
       // Copy Note A's payload, IV, and tag onto Note B
       await appDb.database.update(
@@ -232,7 +249,11 @@ void main() {
       await repo.lockNote(note.id, vaultKey);
 
       // Check SQLite raw columns directly
-      final rows = await appDb.database.query('notes', where: 'id = ?', whereArgs: [note.id]);
+      final rows = await appDb.database.query(
+        'notes',
+        where: 'id = ?',
+        whereArgs: [note.id],
+      );
       expect(rows.length, equals(1));
       final row = rows.first;
 
@@ -357,23 +378,45 @@ void main() {
       expect(trashed, isEmpty);
 
       // 6. Bulk move ignores locked note
-      await repo.moveNotesToFolder([regularNote.id, sensitiveNote.id], folderId);
-      final rawSensitive = (await appDb.database.query('notes', where: 'id = ?', whereArgs: [sensitiveNote.id])).first;
-      expect(rawSensitive['folder_id'], isNull); // Remains null, locked notes cannot be moved
+      await repo.moveNotesToFolder([
+        regularNote.id,
+        sensitiveNote.id,
+      ], folderId);
+      final rawSensitive = (await appDb.database.query(
+        'notes',
+        where: 'id = ?',
+        whereArgs: [sensitiveNote.id],
+      )).first;
+      expect(
+        rawSensitive['folder_id'],
+        isNull,
+      ); // Remains null, locked notes cannot be moved
 
       // 7. Bulk trash ignores locked note
       await repo.trashNotes([regularNote.id, sensitiveNote.id]);
-      final rawSensitiveAfterTrash = (await appDb.database.query('notes', where: 'id = ?', whereArgs: [sensitiveNote.id])).first;
+      final rawSensitiveAfterTrash = (await appDb.database.query(
+        'notes',
+        where: 'id = ?',
+        whereArgs: [sensitiveNote.id],
+      )).first;
       expect(rawSensitiveAfterTrash['trashed_at'], isNull);
 
       // 8. Empty trash does NOT delete locked note
       await repo.emptyTrash();
-      final sensitiveStillExists = await appDb.database.query('notes', where: 'id = ?', whereArgs: [sensitiveNote.id]);
+      final sensitiveStillExists = await appDb.database.query(
+        'notes',
+        where: 'id = ?',
+        whereArgs: [sensitiveNote.id],
+      );
       expect(sensitiveStillExists, isNotEmpty);
 
       // 9. Startup purge does NOT delete locked note
       await repo.purgeEmptyNotes();
-      final sensitiveStillExistsAfterPurge = await appDb.database.query('notes', where: 'id = ?', whereArgs: [sensitiveNote.id]);
+      final sensitiveStillExistsAfterPurge = await appDb.database.query(
+        'notes',
+        where: 'id = ?',
+        whereArgs: [sensitiveNote.id],
+      );
       expect(sensitiveStillExistsAfterPurge, isNotEmpty);
     });
   });
@@ -410,12 +453,18 @@ void main() {
     test('Lockout schedule enforces 0s (1-4), 30s (5), 1m (6), 5m (7), 15m (8), 30m (9+) delays and persists', () async {
       // Attempts 1-4: no delay
       for (int i = 1; i <= 4; i++) {
-        await expectLater(() => vaultService.unlockVault('wrong'), throwsA(isA<VaultAuthException>()));
+        await expectLater(
+          () => vaultService.unlockVault('wrong'),
+          throwsA(isA<VaultAuthException>()),
+        );
         expect(await vaultService.getRemainingLockoutSeconds(), equals(0));
       }
 
       // Attempt 5: 30s delay
-      await expectLater(() => vaultService.unlockVault('wrong'), throwsA(isA<VaultAuthException>()));
+      await expectLater(
+        () => vaultService.unlockVault('wrong'),
+        throwsA(isA<VaultAuthException>()),
+      );
       expect(await vaultService.getRemainingLockoutSeconds(), equals(30));
 
       // Attempting to unlock while locked out throws VaultLockoutException
@@ -429,28 +478,40 @@ void main() {
       expect(await vaultService.getRemainingLockoutSeconds(), equals(0));
 
       // Attempt 6: 60s delay
-      await expectLater(() => vaultService.unlockVault('wrong'), throwsA(isA<VaultAuthException>()));
+      await expectLater(
+        () => vaultService.unlockVault('wrong'),
+        throwsA(isA<VaultAuthException>()),
+      );
       expect(await vaultService.getRemainingLockoutSeconds(), equals(60));
 
       // Advance clock 61 seconds
       simulatedNow = simulatedNow.add(const Duration(seconds: 61));
 
       // Attempt 7: 300s (5 min) delay
-      await expectLater(() => vaultService.unlockVault('wrong'), throwsA(isA<VaultAuthException>()));
+      await expectLater(
+        () => vaultService.unlockVault('wrong'),
+        throwsA(isA<VaultAuthException>()),
+      );
       expect(await vaultService.getRemainingLockoutSeconds(), equals(300));
 
       // Advance clock 301 seconds
       simulatedNow = simulatedNow.add(const Duration(seconds: 301));
 
       // Attempt 8: 900s (15 min) delay
-      await expectLater(() => vaultService.unlockVault('wrong'), throwsA(isA<VaultAuthException>()));
+      await expectLater(
+        () => vaultService.unlockVault('wrong'),
+        throwsA(isA<VaultAuthException>()),
+      );
       expect(await vaultService.getRemainingLockoutSeconds(), equals(900));
 
       // Advance clock 901 seconds
       simulatedNow = simulatedNow.add(const Duration(seconds: 901));
 
       // Attempt 9+: 1800s (30 min) delay cap
-      await expectLater(() => vaultService.unlockVault('wrong'), throwsA(isA<VaultAuthException>()));
+      await expectLater(
+        () => vaultService.unlockVault('wrong'),
+        throwsA(isA<VaultAuthException>()),
+      );
       expect(await vaultService.getRemainingLockoutSeconds(), equals(1800));
 
       // Persistence check: simulate app kill and restart
@@ -505,7 +566,10 @@ void main() {
       final oldKey = vaultService.vaultKey!;
 
       // Create and lock a note
-      final note = Note.create(title: 'Important Note', body: 'Confidential message');
+      final note = Note.create(
+        title: 'Important Note',
+        body: 'Confidential message',
+      );
       await repo.insertNote(note);
       await repo.lockNote(note.id, oldKey);
 
@@ -522,41 +586,53 @@ void main() {
       expect(vaultService.isUnlocked, isFalse);
 
       // Old secret fails
-      expect(() async => await vaultService.unlockVault('1111'), throwsA(isA<VaultAuthException>()));
+      expect(
+        () async => await vaultService.unlockVault('1111'),
+        throwsA(isA<VaultAuthException>()),
+      );
 
       // New secret unlocks
       await vaultService.unlockVault('2222');
       expect(vaultService.isUnlocked, isTrue);
 
       // Existing note decryptions continue to succeed
-      final decrypted = await repo.getLockedNoteById(note.id, vaultService.vaultKey!);
+      final decrypted = await repo.getLockedNoteById(
+        note.id,
+        vaultService.vaultKey!,
+      );
       expect(decrypted, isNotNull);
       expect(decrypted!.title, equals('Important Note'));
       expect(decrypted.body, equals('Confidential message'));
     });
 
-    test('Switch credential from PIN to Pattern works and updates metadata', () async {
-      // Switch to pattern '01258'
-      await vaultService.changeSecret(
-        currentSecret: '1111',
-        newSecret: '01258',
-        newCredentialType: CredentialType.pattern,
-        iterations: 1000,
-      );
+    test(
+      'Switch credential from PIN to Pattern works and updates metadata',
+      () async {
+        // Switch to pattern '01258'
+        await vaultService.changeSecret(
+          currentSecret: '1111',
+          newSecret: '01258',
+          newCredentialType: CredentialType.pattern,
+          iterations: 1000,
+        );
 
-      final meta = await vaultService.getVaultMetadata();
-      expect(meta, isNotNull);
-      expect(meta!.credentialType, equals(CredentialType.pattern));
+        final meta = await vaultService.getVaultMetadata();
+        expect(meta, isNotNull);
+        expect(meta!.credentialType, equals(CredentialType.pattern));
 
-      vaultService.lockVault();
+        vaultService.lockVault();
 
-      // Unlock with pattern
-      await vaultService.unlockVault('01258');
-      expect(vaultService.isUnlocked, isTrue);
-    });
+        // Unlock with pattern
+        await vaultService.unlockVault('01258');
+        expect(vaultService.isUnlocked, isTrue);
+      },
+    );
 
     test('Reset locked notes deletes all locked notes and vault metadata, leaving normal notes untouched', () async {
-      final normalNote = Note.create(title: 'Normal Note', body: 'Keep me safe');
+      final normalNote = Note.create(
+        title: 'Normal Note',
+        body: 'Keep me safe',
+      );
       final lockedNote = Note.create(title: 'Locked Note', body: 'Sensitive');
 
       await repo.insertNote(normalNote);
@@ -569,11 +645,19 @@ void main() {
       expect(vaultService.isUnlocked, isFalse);
 
       // Locked note is permanently deleted
-      final lockedRows = await appDb.database.query('notes', where: 'id = ?', whereArgs: [lockedNote.id]);
+      final lockedRows = await appDb.database.query(
+        'notes',
+        where: 'id = ?',
+        whereArgs: [lockedNote.id],
+      );
       expect(lockedRows, isEmpty);
 
       // Normal note remains intact
-      final normalRows = await appDb.database.query('notes', where: 'id = ?', whereArgs: [normalNote.id]);
+      final normalRows = await appDb.database.query(
+        'notes',
+        where: 'id = ?',
+        whereArgs: [normalNote.id],
+      );
       expect(normalRows, isNotEmpty);
       expect(normalRows.first['title'], equals('Normal Note'));
     });
@@ -623,49 +707,54 @@ void main() {
   });
 
   group('M4 UI & Widget Tests', () {
-    testWidgets('PinPadWidget responds to digit taps, backspace, and TalkBack semantics', (tester) async {
-      String currentPin = '';
+    testWidgets(
+      'PinPadWidget responds to digit taps, backspace, and TalkBack semantics',
+      (tester) async {
+        String currentPin = '';
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: StatefulBuilder(
-              builder: (context, setState) {
-                return PinPadWidget(
-                  pin: currentPin,
-                  onPinChanged: (val) {
-                    setState(() {
-                      currentPin = val;
-                    });
-                  },
-                );
-              },
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: StatefulBuilder(
+                builder: (context, setState) {
+                  return PinPadWidget(
+                    pin: currentPin,
+                    onPinChanged: (val) {
+                      setState(() {
+                        currentPin = val;
+                      });
+                    },
+                  );
+                },
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Tap digit 1, 2, 3
-      await tester.tap(find.text('1'));
-      await tester.pumpAndSettle();
-      expect(currentPin, equals('1'));
+        // Tap digit 1, 2, 3
+        await tester.tap(find.text('1'));
+        await tester.pumpAndSettle();
+        expect(currentPin, equals('1'));
 
-      await tester.tap(find.text('2'));
-      await tester.pumpAndSettle();
-      expect(currentPin, equals('12'));
+        await tester.tap(find.text('2'));
+        await tester.pumpAndSettle();
+        expect(currentPin, equals('12'));
 
-      await tester.tap(find.text('3'));
-      await tester.pumpAndSettle();
-      expect(currentPin, equals('123'));
+        await tester.tap(find.text('3'));
+        await tester.pumpAndSettle();
+        expect(currentPin, equals('123'));
 
-      // Tap backspace
-      await tester.tap(find.byIcon(Icons.backspace_outlined));
-      await tester.pumpAndSettle();
-      expect(currentPin, equals('12'));
-    });
+        // Tap backspace
+        await tester.tap(find.byIcon(Icons.backspace_outlined));
+        await tester.pumpAndSettle();
+        expect(currentPin, equals('12'));
+      },
+    );
 
-    testWidgets('PatternLockWidget centers its board horizontally in parent', (tester) async {
+    testWidgets('PatternLockWidget centers its board horizontally in parent', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(500, 600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -673,207 +762,210 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: PatternLockWidget(
-              onPatternComplete: (_) {},
-            ),
-          ),
+          home: Scaffold(body: PatternLockWidget(onPatternComplete: (_) {})),
         ),
       );
       await tester.pumpAndSettle();
 
-      final gridFinder = find.bySemanticsLabel('Pattern lock grid. Touch and drag across dots to enter pattern.');
+      final gridFinder = find.bySemanticsLabel(
+        'Pattern lock grid. Touch and drag across dots to enter pattern.',
+      );
       expect(gridFinder, findsOneWidget);
       final center = tester.getCenter(gridFinder);
       expect(center.dx, equals(250.0));
     });
 
-    testWidgets('VaultUnlockScreen pattern unlock layout is horizontally centered', (tester) async {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-        const MethodChannel('com.leaflock.app/security'),
-        (call) async => null,
-      );
-      addTearDown(() {
+    testWidgets(
+      'VaultUnlockScreen pattern unlock layout is horizontally centered',
+      (tester) async {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(
-          const MethodChannel('com.leaflock.app/security'),
-          null,
-        );
-      });
+              const MethodChannel('com.leaflock.app/security'),
+              (call) async => null,
+            );
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(
+                const MethodChannel('com.leaflock.app/security'),
+                null,
+              );
+        });
 
-      tester.view.physicalSize = const Size(400, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+        tester.view.physicalSize = const Size(400, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
 
-      final fakeNotifier = _FakeVaultNotifier(
-        const VaultState(
-          hasVault: true,
-          isUnlocked: false,
-          credentialType: CredentialType.pattern,
-        ),
-      );
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            vaultProvider.overrideWith((ref) => fakeNotifier),
-          ],
-          child: const MaterialApp(
-            home: VaultUnlockScreen(),
+        final fakeNotifier = _FakeVaultNotifier(
+          const VaultState(
+            hasVault: true,
+            isUnlocked: false,
+            credentialType: CredentialType.pattern,
           ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+        );
 
-      // Screen width is 400.0, so the center line is exactly dx = 200.0
-      const expectedCenterX = 200.0;
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [vaultProvider.overrideWith((ref) => fakeNotifier)],
+            child: const MaterialApp(home: VaultUnlockScreen()),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
 
-      final lockIconFinder = find.byIcon(Icons.lock_rounded);
-      expect(lockIconFinder, findsOneWidget);
-      expect(tester.getCenter(lockIconFinder).dx, equals(expectedCenterX));
+        // Screen width is 400.0, so the center line is exactly dx = 200.0
+        const expectedCenterX = 200.0;
 
-      final titleFinder = find.text('Draw your pattern');
-      expect(titleFinder, findsOneWidget);
-      expect(tester.getCenter(titleFinder).dx, equals(expectedCenterX));
+        final lockIconFinder = find.byIcon(Icons.lock_rounded);
+        expect(lockIconFinder, findsOneWidget);
+        expect(tester.getCenter(lockIconFinder).dx, equals(expectedCenterX));
 
-      final patternFinder = find.byType(PatternLockWidget);
-      expect(patternFinder, findsOneWidget);
-      expect(tester.getCenter(patternFinder).dx, equals(expectedCenterX));
+        final titleFinder = find.text('Draw your pattern');
+        expect(titleFinder, findsOneWidget);
+        expect(tester.getCenter(titleFinder).dx, equals(expectedCenterX));
 
-      final resetBtnFinder = find.text('Forgot secret? Reset locked notes');
-      expect(resetBtnFinder, findsOneWidget);
-      expect(tester.getCenter(resetBtnFinder).dx, equals(expectedCenterX));
-    });
+        final patternFinder = find.byType(PatternLockWidget);
+        expect(patternFinder, findsOneWidget);
+        expect(tester.getCenter(patternFinder).dx, equals(expectedCenterX));
 
-    testWidgets('VaultUnlockScreen PIN unlock layout is horizontally centered', (tester) async {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-        const MethodChannel('com.leaflock.app/security'),
-        (call) async => null,
-      );
-      addTearDown(() {
+        final resetBtnFinder = find.text('Forgot secret? Reset locked notes');
+        expect(resetBtnFinder, findsOneWidget);
+        expect(tester.getCenter(resetBtnFinder).dx, equals(expectedCenterX));
+      },
+    );
+
+    testWidgets(
+      'VaultUnlockScreen PIN unlock layout is horizontally centered',
+      (tester) async {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(
-          const MethodChannel('com.leaflock.app/security'),
-          null,
-        );
-      });
+              const MethodChannel('com.leaflock.app/security'),
+              (call) async => null,
+            );
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(
+                const MethodChannel('com.leaflock.app/security'),
+                null,
+              );
+        });
 
-      tester.view.physicalSize = const Size(400, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+        tester.view.physicalSize = const Size(400, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
 
-      final fakeNotifier = _FakeVaultNotifier(
-        const VaultState(
-          hasVault: true,
-          isUnlocked: false,
-          credentialType: CredentialType.pin,
-        ),
-      );
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            vaultProvider.overrideWith((ref) => fakeNotifier),
-          ],
-          child: const MaterialApp(
-            home: VaultUnlockScreen(),
+        final fakeNotifier = _FakeVaultNotifier(
+          const VaultState(
+            hasVault: true,
+            isUnlocked: false,
+            credentialType: CredentialType.pin,
           ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+        );
 
-      const expectedCenterX = 200.0;
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [vaultProvider.overrideWith((ref) => fakeNotifier)],
+            child: const MaterialApp(home: VaultUnlockScreen()),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
 
-      final lockIconFinder = find.byIcon(Icons.lock_rounded);
-      expect(lockIconFinder, findsOneWidget);
-      expect(tester.getCenter(lockIconFinder).dx, equals(expectedCenterX));
+        const expectedCenterX = 200.0;
 
-      final titleFinder = find.text('Enter your PIN');
-      expect(titleFinder, findsOneWidget);
-      expect(tester.getCenter(titleFinder).dx, equals(expectedCenterX));
+        final lockIconFinder = find.byIcon(Icons.lock_rounded);
+        expect(lockIconFinder, findsOneWidget);
+        expect(tester.getCenter(lockIconFinder).dx, equals(expectedCenterX));
 
-      final pinPadFinder = find.byType(PinPadWidget);
-      expect(pinPadFinder, findsOneWidget);
-      expect(tester.getCenter(pinPadFinder).dx, equals(expectedCenterX));
+        final titleFinder = find.text('Enter your PIN');
+        expect(titleFinder, findsOneWidget);
+        expect(tester.getCenter(titleFinder).dx, equals(expectedCenterX));
 
-      final resetBtnFinder = find.text('Forgot secret? Reset locked notes');
-      expect(resetBtnFinder, findsOneWidget);
-      expect(tester.getCenter(resetBtnFinder).dx, equals(expectedCenterX));
-    });
+        final pinPadFinder = find.byType(PinPadWidget);
+        expect(pinPadFinder, findsOneWidget);
+        expect(tester.getCenter(pinPadFinder).dx, equals(expectedCenterX));
 
-    testWidgets('VaultSetupScreen clears pattern board on step 2 and resets to step 1 on mismatch', (tester) async {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-        const MethodChannel('com.leaflock.app/security'),
-        (call) async => null,
-      );
-      addTearDown(() {
+        final resetBtnFinder = find.text('Forgot secret? Reset locked notes');
+        expect(resetBtnFinder, findsOneWidget);
+        expect(tester.getCenter(resetBtnFinder).dx, equals(expectedCenterX));
+      },
+    );
+
+    testWidgets(
+      'VaultSetupScreen clears pattern board on step 2 and resets to step 1 on mismatch',
+      (tester) async {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(
-          const MethodChannel('com.leaflock.app/security'),
-          null,
-        );
-      });
+              const MethodChannel('com.leaflock.app/security'),
+              (call) async => null,
+            );
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(
+                const MethodChannel('com.leaflock.app/security'),
+                null,
+              );
+        });
 
-      final fakeNotifier = _FakeVaultNotifier(
-        const VaultState(
-          hasVault: false,
-          isUnlocked: false,
-          credentialType: CredentialType.pin,
-        ),
-      );
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            vaultProvider.overrideWith((ref) => fakeNotifier),
-          ],
-          child: const MaterialApp(
-            home: VaultSetupScreen(),
+        final fakeNotifier = _FakeVaultNotifier(
+          const VaultState(
+            hasVault: false,
+            isUnlocked: false,
+            credentialType: CredentialType.pin,
           ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+        );
 
-      // 1. Switch to Pattern mode
-      await tester.tap(find.text('Pattern (min 5)'));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [vaultProvider.overrideWith((ref) => fakeNotifier)],
+            child: const MaterialApp(home: VaultSetupScreen()),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.text('Draw your pattern'), findsOneWidget);
-      expect(find.byKey(const ValueKey('pattern_setup_1_1')), findsOneWidget);
+        // 1. Switch to Pattern mode
+        await tester.tap(find.text('Pattern (min 5)'));
+        await tester.pumpAndSettle();
 
-      // 2. Complete Step 1 with a 5-dot pattern
-      PatternLockWidget patternWidget = tester.widget(find.byType(PatternLockWidget));
-      patternWidget.onPatternComplete([0, 1, 2, 4, 7]);
-      await tester.pumpAndSettle();
+        expect(find.text('Draw your pattern'), findsOneWidget);
+        expect(find.byKey(const ValueKey('pattern_setup_1_1')), findsOneWidget);
 
-      // 3. Verify Step 2 is shown and pattern board has a new key (fresh clean board)
-      expect(find.text('Confirm your pattern'), findsOneWidget);
-      expect(find.byKey(const ValueKey('pattern_setup_2_2')), findsOneWidget);
+        // 2. Complete Step 1 with a 5-dot pattern
+        PatternLockWidget patternWidget = tester.widget(
+          find.byType(PatternLockWidget),
+        );
+        patternWidget.onPatternComplete([0, 1, 2, 4, 7]);
+        await tester.pumpAndSettle();
 
-      // 4. Input mismatching pattern in Step 2
-      patternWidget = tester.widget(find.byType(PatternLockWidget));
-      patternWidget.onPatternComplete([0, 1, 2, 5, 8]);
-      await tester.pump();
+        // 3. Verify Step 2 is shown and pattern board has a new key (fresh clean board)
+        expect(find.text('Confirm your pattern'), findsOneWidget);
+        expect(find.byKey(const ValueKey('pattern_setup_2_2')), findsOneWidget);
 
-      // Error message shown immediately and error state active
-      expect(find.text('Patterns do not match. Please try again.'), findsOneWidget);
+        // 4. Input mismatching pattern in Step 2
+        patternWidget = tester.widget(find.byType(PatternLockWidget));
+        patternWidget.onPatternComplete([0, 1, 2, 5, 8]);
+        await tester.pump();
 
-      // 5. Advance 700ms delay: automatically resets to Step 1 with clean board
-      await tester.pump(const Duration(milliseconds: 750));
-      await tester.pumpAndSettle();
+        // Error message shown immediately and error state active
+        expect(
+          find.text('Patterns do not match. Please try again.'),
+          findsOneWidget,
+        );
 
-      expect(find.text('Draw your pattern'), findsOneWidget);
-      expect(find.text('Patterns do not match. Please try again.'), findsOneWidget);
-      expect(find.byKey(const ValueKey('pattern_setup_1_3')), findsOneWidget);
-    });
+        // 5. Advance 700ms delay: automatically resets to Step 1 with clean board
+        await tester.pump(const Duration(milliseconds: 750));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Draw your pattern'), findsOneWidget);
+        expect(
+          find.text('Patterns do not match. Please try again.'),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('pattern_setup_1_3')), findsOneWidget);
+      },
+    );
   });
 }
 

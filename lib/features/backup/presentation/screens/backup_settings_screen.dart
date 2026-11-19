@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/spacing.dart';
 import '../../../../core/widgets/shared_widgets.dart';
@@ -19,12 +20,12 @@ class BackupSettingsScreen extends ConsumerWidget {
     final state = backupNotifier.state;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.backupAndRestore),
-      ),
+      appBar: AppBar(title: Text(l10n.backupAndRestore)),
       body: state.isLoading
           ? Center(
-              child: LoadingState(message: state.statusMessage ?? l10n.backupCreating),
+              child: LoadingState(
+                message: state.statusMessage ?? l10n.backupCreating,
+              ),
             )
           : ListView(
               children: [
@@ -62,7 +63,9 @@ class BackupSettingsScreen extends ConsumerWidget {
                               state.lastBackupDate == null
                                   ? l10n.lastBackupNever
                                   : l10n.lastBackupLabel(
-                                      DateFormat.yMMMd().add_jm().format(state.lastBackupDate!),
+                                      DateFormat.yMMMd().add_jm().format(
+                                        state.lastBackupDate!,
+                                      ),
                                     ),
                               style: textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.bold,
@@ -84,7 +87,10 @@ class BackupSettingsScreen extends ConsumerWidget {
 
                 SectionHeader(title: l10n.backupSectionHeader),
                 ListTile(
-                  leading: const Icon(Icons.save_alt_rounded, color: AppColors.primary),
+                  leading: const Icon(
+                    Icons.save_alt_rounded,
+                    color: AppColors.primary,
+                  ),
                   title: Text(l10n.backupNow),
                   subtitle: Text(l10n.backupNowSubtitle),
                   onTap: () => backupNotifier.performSafBackup(context),
@@ -99,7 +105,10 @@ class BackupSettingsScreen extends ConsumerWidget {
                 const Divider(),
                 SectionHeader(title: l10n.restoreSectionHeader),
                 ListTile(
-                  leading: const Icon(Icons.restore_page_outlined, color: AppColors.primary),
+                  leading: const Icon(
+                    Icons.restore_page_outlined,
+                    color: AppColors.primary,
+                  ),
                   title: Text(l10n.restoreBackup),
                   subtitle: Text(l10n.restoreBackupSubtitle),
                   onTap: () => backupNotifier.performRestore(context),
@@ -132,7 +141,11 @@ class BackupSettingsScreen extends ConsumerWidget {
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.lock_outline, color: AppColors.primary, size: 20),
+                              const Icon(
+                                Icons.lock_outline,
+                                color: AppColors.primary,
+                                size: 20,
+                              ),
                               AppSpacing.hGapSm,
                               Text(
                                 l10n.backupAboutArchitectureTitle,

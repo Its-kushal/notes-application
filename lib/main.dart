@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'app.dart';
 import 'core/theme/theme_cache_service.dart';
 import 'features/export/export_service.dart';
@@ -10,10 +11,5 @@ void main() async {
     ThemeCacheService.loadCachedTheme(),
     ExportService.cleanExportCache(),
   ]);
-  runApp(
-    const ProviderScope(
-      child: LeafLockApp(),
-    ),
-  );
+  runApp(const ProviderScope(child: LeafLockApp()));
 }
-

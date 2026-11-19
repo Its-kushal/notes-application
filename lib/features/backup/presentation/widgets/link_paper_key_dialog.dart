@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/crypto/recovery_key_service.dart';
 import '../../../../core/crypto/vault_service.dart';
@@ -19,12 +20,12 @@ enum LinkPaperKeyMode {
 class LinkPaperKeyDialog extends ConsumerStatefulWidget {
   final LinkPaperKeyMode mode;
 
-  const LinkPaperKeyDialog({
-    super.key,
-    required this.mode,
-  });
+  const LinkPaperKeyDialog({super.key, required this.mode});
 
-  static Future<bool?> show(BuildContext context, {required LinkPaperKeyMode mode}) {
+  static Future<bool?> show(
+    BuildContext context, {
+    required LinkPaperKeyMode mode,
+  }) {
     return showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -94,7 +95,9 @@ class _LinkPaperKeyDialogState extends ConsumerState<LinkPaperKeyDialog> {
         }
 
         final recoveryBytes = RecoveryKeyService.decodeKey(typed);
-        final backupSubkey = await RecoveryKeyService.deriveBackupSubkey(recoveryBytes);
+        final backupSubkey = await RecoveryKeyService.deriveBackupSubkey(
+          recoveryBytes,
+        );
         await vaultService.storeBackupSubkey(backupSubkey);
         if (mounted) {
           Navigator.of(context).pop(true);
@@ -111,7 +114,9 @@ class _LinkPaperKeyDialogState extends ConsumerState<LinkPaperKeyDialog> {
         }
 
         final recoveryBytes = RecoveryKeyService.decodeKey(typed);
-        final backupSubkey = await RecoveryKeyService.deriveBackupSubkey(recoveryBytes);
+        final backupSubkey = await RecoveryKeyService.deriveBackupSubkey(
+          recoveryBytes,
+        );
         await vaultService.storeBackupSubkey(backupSubkey);
         if (mounted) {
           Navigator.of(context).pop(true);
@@ -159,7 +164,11 @@ class _LinkPaperKeyDialogState extends ConsumerState<LinkPaperKeyDialog> {
                 ),
                 child: Column(
                   children: [
-                    const Icon(Icons.vpn_key_rounded, size: 36, color: AppColors.primary),
+                    const Icon(
+                      Icons.vpn_key_rounded,
+                      size: 36,
+                      color: AppColors.primary,
+                    ),
                     AppSpacing.vGapSm,
                     Text(
                       _generatedKey ?? '',
@@ -178,7 +187,9 @@ class _LinkPaperKeyDialogState extends ConsumerState<LinkPaperKeyDialog> {
               Text(
                 l10n.recoveryKeyExplanation,
                 style: textTheme.bodySmall?.copyWith(
-                  color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.lightTextSecondary,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -246,7 +257,9 @@ class _LinkPaperKeyDialogState extends ConsumerState<LinkPaperKeyDialog> {
             Text(
               l10n.recoveryKeyDashesHint,
               style: textTheme.bodySmall?.copyWith(
-                color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.lightTextSecondary,
               ),
             ),
             if (_errorMessage != null) ...[
@@ -273,7 +286,10 @@ class _LinkPaperKeyDialogState extends ConsumerState<LinkPaperKeyDialog> {
               ? const SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.white),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.white,
+                  ),
                 )
               : Text(l10n.confirm),
         ),

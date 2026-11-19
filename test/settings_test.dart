@@ -125,9 +125,11 @@ void main() {
       final tenDaysAgo = now - (10 * 24 * 60 * 60 * 1000);
 
       // Note 1: 20 days old in trash
-      final note20d = Note.create(title: 'Note 20d').copyWith(trashedAt: twentyDaysAgo);
+      final note20d = Note.create(title: 'Note 20d')
+          .copyWith(trashedAt: twentyDaysAgo);
       // Note 2: 10 days old in trash
-      final note10d = Note.create(title: 'Note 10d').copyWith(trashedAt: tenDaysAgo);
+      final note10d = Note.create(title: 'Note 10d')
+          .copyWith(trashedAt: tenDaysAgo);
 
       await notesRepo.insertNote(note20d);
       await notesRepo.insertNote(note10d);
@@ -142,7 +144,9 @@ void main() {
       expect(settings.trashRetentionDays, 14);
 
       // Now purging with 14 days purges note20d (20 > 14) but keeps note10d (10 < 14)
-      purged = await notesRepo.purgeExpiredTrash(retentionDays: settings.trashRetentionDays);
+      purged = await notesRepo.purgeExpiredTrash(
+        retentionDays: settings.trashRetentionDays,
+      );
       expect(purged, 1);
 
       expect(await notesRepo.getNoteById(note20d.id), isNull);
@@ -159,62 +163,93 @@ void main() {
       notesRepo = FakeNotesRepo();
     });
 
-    testWidgets('SettingsScreen renders sections, controls, and M4 auto-lock placeholder', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(800, 1600));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+    testWidgets(
+      'SettingsScreen renders sections, controls, and M4 auto-lock placeholder',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(800, 1600));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            settingsRepositoryProvider.overrideWithValue(fakeSettingsRepo),
-            notesRepositoryProvider.overrideWithValue(notesRepo),
-          ],
-          child: MaterialApp(
-            theme: AppTheme.lightTheme,
-            home: const SettingsScreen(),
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              settingsRepositoryProvider.overrideWithValue(fakeSettingsRepo),
+              notesRepositoryProvider.overrideWithValue(notesRepo),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const SettingsScreen(),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Check section headers (SectionHeader formats uppercase)
-      expect(find.text('APPEARANCE'), findsOneWidget);
-      expect(find.text('NOTES & DISPLAY'), findsOneWidget);
-      expect(find.text('TRASH & STORAGE'), findsOneWidget);
-      expect(find.text('SECURITY'), findsOneWidget);
-      expect(find.text('INFORMATION'), findsOneWidget);
+        // Check section headers (SectionHeader formats uppercase)
+        expect(find.text('APPEARANCE'), findsOneWidget);
+        expect(find.text('NOTES & DISPLAY'), findsOneWidget);
+        expect(find.text('TRASH & STORAGE'), findsOneWidget);
+        expect(find.text('SECURITY'), findsOneWidget);
+        expect(find.text('INFORMATION'), findsOneWidget);
 
-      // Check Security section: Set up locked notes tile (M4)
-      expect(find.text('Set up locked notes'), findsOneWidget);
-      expect(find.text('Protect sensitive notes with a PIN or pattern'), findsOneWidget);
+        // Check Security section: Set up locked notes tile (M4)
+        expect(find.text('Set up locked notes'), findsOneWidget);
+        expect(
+          find.text('Protect sensitive notes with a PIN or pattern'),
+          findsOneWidget,
+        );
 
-      // Open Theme dialog
-      await tester.tap(find.text('Theme'));
-      await tester.pumpAndSettle();
-      expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('System default')), findsOneWidget);
-      expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('Light')), findsOneWidget);
-      expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('Dark')), findsOneWidget);
+        // Open Theme dialog
+        await tester.tap(find.text('Theme'));
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('System default'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('Light'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('Dark'),
+          ),
+          findsOneWidget,
+        );
 
-      // Select Dark in dialog
-      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Dark')));
-      await tester.pumpAndSettle();
-      expect(find.text('Dark'), findsOneWidget);
+        // Select Dark in dialog
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('Dark'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Dark'), findsOneWidget);
 
-      // Open Retention Dialog
-      await tester.tap(find.text('Trash retention'));
-      await tester.pumpAndSettle();
-      expect(find.text('Trash retention period'), findsOneWidget);
-      expect(find.text('7 days'), findsOneWidget);
-      expect(find.text('14 days'), findsOneWidget);
-      expect(find.text('30 days (Default)'), findsOneWidget);
+        // Open Retention Dialog
+        await tester.tap(find.text('Trash retention'));
+        await tester.pumpAndSettle();
+        expect(find.text('Trash retention period'), findsOneWidget);
+        expect(find.text('7 days'), findsOneWidget);
+        expect(find.text('14 days'), findsOneWidget);
+        expect(find.text('30 days (Default)'), findsOneWidget);
 
-      // Select 14 days
-      await tester.tap(find.text('14 days'));
-      await tester.pumpAndSettle();
-      expect(find.text('14 days (auto-purge expired notes)'), findsOneWidget);
-    });
+        // Select 14 days
+        await tester.tap(find.text('14 days'));
+        await tester.pumpAndSettle();
+        expect(find.text('14 days (auto-purge expired notes)'), findsOneWidget);
+      },
+    );
 
-    testWidgets('TrashScreen shows empty view when trash is empty', (tester) async {
+    testWidgets('TrashScreen shows empty view when trash is empty', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -232,34 +267,41 @@ void main() {
       expect(find.text('Trash is empty'), findsOneWidget);
     });
 
-    testWidgets('TrashScreen info banner shows configured retention days from settings', (tester) async {
-      // Set retention to 14 days in settings
-      await fakeSettingsRepo.updateSetting(AppSettings.keyTrashRetentionDays, '14');
+    testWidgets(
+      'TrashScreen info banner shows configured retention days from settings',
+      (tester) async {
+        // Set retention to 14 days in settings
+        await fakeSettingsRepo.updateSetting(
+          AppSettings.keyTrashRetentionDays,
+          '14',
+        );
 
-      // Add a trashed note so the banner is visible
-      await notesRepo.insertNote(Note.create(title: 'Trash Item').copyWith(
-        trashedAt: DateTime.now().millisecondsSinceEpoch,
-      ));
+        // Add a trashed note so the banner is visible
+        await notesRepo.insertNote(
+          Note.create(title: 'Trash Item')
+              .copyWith(trashedAt: DateTime.now().millisecondsSinceEpoch),
+        );
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            settingsRepositoryProvider.overrideWithValue(fakeSettingsRepo),
-            notesRepositoryProvider.overrideWithValue(notesRepo),
-          ],
-          child: MaterialApp(
-            theme: AppTheme.lightTheme,
-            home: const TrashScreen(),
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              settingsRepositoryProvider.overrideWithValue(fakeSettingsRepo),
+              notesRepositoryProvider.overrideWithValue(notesRepo),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const TrashScreen(),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Banner text must explicitly reflect the 14 days setting!
-      expect(
-        find.text('Items in trash are automatically purged after 14 days.'),
-        findsOneWidget,
-      );
-    });
+        // Banner text must explicitly reflect the 14 days setting!
+        expect(
+          find.text('Items in trash are automatically purged after 14 days.'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/spacing.dart';
 import '../../../../l10n/l10n_extension.dart';
@@ -160,11 +161,7 @@ class WelcomeScreen extends ConsumerWidget {
               color: AppColors.primary.withValues(alpha: 0.1),
               borderRadius: AppSpacing.borderRadiusSm,
             ),
-            child: Icon(
-              icon,
-              size: 22,
-              color: AppColors.primary,
-            ),
+            child: Icon(icon, size: 22, color: AppColors.primary),
           ),
           AppSpacing.hGapMd,
           Expanded(

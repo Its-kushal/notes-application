@@ -55,3 +55,4 @@ node_modules/
 *.tsbuildinfo
 .metadata
 **/to_commits.txt
+manual_test_artifacts/

@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -51,10 +52,7 @@ class FakeBackupService implements BackupService {
 
 class FakeVaultNotifier extends ChangeNotifier implements VaultNotifier {
   @override
-  VaultState state = const VaultState(
-    hasVault: true,
-    hasRecoveryKey: false,
-  );
+  VaultState state = const VaultState(hasVault: true, hasRecoveryKey: false);
 
   @override
   bool get hasVault => state.hasVault;
@@ -79,22 +77,22 @@ void main() {
   setUpAll(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('com.leaflock.app/security'),
-      (call) async {
-        if (call.method == 'getElapsedRealtime') {
-          return 500000;
-        }
-        return null;
-      },
-    );
+          const MethodChannel('com.leaflock.app/security'),
+          (call) async {
+            if (call.method == 'getElapsedRealtime') {
+              return 500000;
+            }
+            return null;
+          },
+        );
   });
 
   tearDownAll(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('com.leaflock.app/security'),
-      null,
-    );
+          const MethodChannel('com.leaflock.app/security'),
+          null,
+        );
   });
 
   late Directory tempDir;
@@ -134,14 +132,19 @@ void main() {
       // 2. User generates new root key during backup setup
       final rootKey = RecoveryKeyService.generateKey();
       final rootBytes = RecoveryKeyService.decodeKey(rootKey);
-      final derivedSubkey = await RecoveryKeyService.deriveBackupSubkey(rootBytes);
+      final derivedSubkey = await RecoveryKeyService.deriveBackupSubkey(
+        rootBytes,
+      );
       await backupService.storeBackupSubkey(derivedSubkey);
 
       // 3. Subkey is stored in app_settings; root key itself is NOT stored
       expect(await backupService.hasStoredBackupSubkey(), isTrue);
       final storedSubkey = await backupService.getStoredBackupSubkey();
       expect(storedSubkey, isNotNull);
-      expect(RecoveryKeyService.constantTimeEquals(storedSubkey!, derivedSubkey), isTrue);
+      expect(
+        RecoveryKeyService.constantTimeEquals(storedSubkey!, derivedSubkey),
+        isTrue,
+      );
 
       final settings = await appDb.database.query('app_settings');
       for (final row in settings) {
@@ -160,23 +163,33 @@ void main() {
       );
 
       // Verify vault has recovery wrap, but simulate missing backup subkey (as currently on user device)
-      await appDb.database.delete('app_settings', where: 'key = ?', whereArgs: ['backup_subkey']);
+      await appDb.database.delete(
+        'app_settings',
+        where: 'key = ?',
+        whereArgs: ['backup_subkey'],
+      );
       expect(await vaultService.hasRecoveryKey(), isTrue);
       expect(await backupService.hasStoredBackupSubkey(), isFalse);
 
       // 2. User types wrong paper key -> verification fails, no subkey stored
       final wrongKey = RecoveryKeyService.generateKey();
-      final wrongMatch = await vaultService.verifyRecoveryKeyAgainstVault(wrongKey);
+      final wrongMatch = await vaultService.verifyRecoveryKeyAgainstVault(
+        wrongKey,
+      );
       expect(wrongMatch, isFalse);
       expect(await backupService.hasStoredBackupSubkey(), isFalse);
 
       // 3. User types correct existing paper key -> verified by unwrapping vault wrap
-      final correctMatch = await vaultService.verifyRecoveryKeyAgainstVault(existingPaperKey);
+      final correctMatch = await vaultService.verifyRecoveryKeyAgainstVault(
+        existingPaperKey,
+      );
       expect(correctMatch, isTrue);
 
       // Derive and store subkey from verified paper key (NEVER generates a new root key!)
       final existingBytes = RecoveryKeyService.decodeKey(existingPaperKey);
-      final derivedSubkey = await RecoveryKeyService.deriveBackupSubkey(existingBytes);
+      final derivedSubkey = await RecoveryKeyService.deriveBackupSubkey(
+        existingBytes,
+      );
       await backupService.storeBackupSubkey(derivedSubkey);
 
       expect(await backupService.hasStoredBackupSubkey(), isTrue);
@@ -213,27 +226,36 @@ void main() {
       expect(await backupService.hasStoredBackupSubkey(), isTrue);
 
       final rootBytes = RecoveryKeyService.decodeKey(newRootKey);
-      final expectedSubkey = await RecoveryKeyService.deriveBackupSubkey(rootBytes);
+      final expectedSubkey = await RecoveryKeyService.deriveBackupSubkey(
+        rootBytes,
+      );
       final storedSubkey = await backupService.getStoredBackupSubkey();
-      expect(RecoveryKeyService.constantTimeEquals(storedSubkey!, expectedSubkey), isTrue);
+      expect(
+        RecoveryKeyService.constantTimeEquals(storedSubkey!, expectedSubkey),
+        isTrue,
+      );
     });
 
     test('Case 4: Backup subkey exists; later vault setup verifies paper key and reuses single root key', () async {
       // 1. User created backup first
       final rootKey = RecoveryKeyService.generateKey();
       final rootBytes = RecoveryKeyService.decodeKey(rootKey);
-      final backupSubkey = await RecoveryKeyService.deriveBackupSubkey(rootBytes);
+      final backupSubkey = await RecoveryKeyService.deriveBackupSubkey(
+        rootBytes,
+      );
       await backupService.storeBackupSubkey(backupSubkey);
 
       expect(await vaultService.hasBackupSubkey(), isTrue);
 
       // 2. Later, user sets up a vault. Typing wrong key is rejected by constant-time subkey compare
       final wrongKey = RecoveryKeyService.generateKey();
-      final wrongMatch = await vaultService.verifyRecoveryKeyAgainstBackupSubkey(wrongKey);
+      final wrongMatch = await vaultService
+          .verifyRecoveryKeyAgainstBackupSubkey(wrongKey);
       expect(wrongMatch, isFalse);
 
       // 3. Typing correct existing key is accepted
-      final correctMatch = await vaultService.verifyRecoveryKeyAgainstBackupSubkey(rootKey);
+      final correctMatch = await vaultService
+          .verifyRecoveryKeyAgainstBackupSubkey(rootKey);
       expect(correctMatch, isTrue);
 
       // 4. Setup vault with the verified paper key
@@ -276,8 +298,14 @@ void main() {
       final subkey2 = await RecoveryKeyService.deriveBackupSubkey(key2Bytes);
       final currentStoredSubkey = await backupService.getStoredBackupSubkey();
 
-      expect(RecoveryKeyService.constantTimeEquals(currentStoredSubkey!, subkey2), isTrue);
-      expect(RecoveryKeyService.constantTimeEquals(currentStoredSubkey, subkey1), isFalse);
+      expect(
+        RecoveryKeyService.constantTimeEquals(currentStoredSubkey!, subkey2),
+        isTrue,
+      );
+      expect(
+        RecoveryKeyService.constantTimeEquals(currentStoredSubkey, subkey1),
+        isFalse,
+      );
 
       // 4. Older Backup 1 CANNOT be decrypted with new Key 2
       expect(
@@ -304,69 +332,74 @@ void main() {
       expect(decryptedBackup2.schemaVersion, equals(1));
     });
 
-    testWidgets('Case 3 Widget Test: ensureBackupSubkey prompts to create recovery key, navigates to /vault/recovery-key, and continues backup', (tester) async {
-      bool backupCompleted = false;
+    testWidgets(
+      'Case 3 Widget Test: ensureBackupSubkey prompts to create recovery key, navigates to /vault/recovery-key, and continues backup',
+      (tester) async {
+        bool backupCompleted = false;
 
-      final fakeBackup = FakeBackupService();
-      final fakeVault = FakeVaultNotifier();
+        final fakeBackup = FakeBackupService();
+        final fakeVault = FakeVaultNotifier();
 
-      final mockRouter = MockGoRouter();
-      mockRouter.onPush = (location, extra) async {
-        if (location == '/vault/recovery-key') {
-          await fakeBackup.storeBackupSubkey(Uint8List(32));
-          return true;
-        }
-        return false;
-      };
+        final mockRouter = MockGoRouter();
+        mockRouter.onPush = (location, extra) async {
+          if (location == '/vault/recovery-key') {
+            await fakeBackup.storeBackupSubkey(Uint8List(32));
+            return true;
+          }
+          return false;
+        };
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            backupServiceProvider.overrideWithValue(fakeBackup),
-            vaultProvider.overrideWith((ref) => fakeVault),
-          ],
-          child: MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: InheritedGoRouter(
-              goRouter: mockRouter,
-              child: Scaffold(
-                body: Consumer(
-                  builder: (context, ref, _) => ElevatedButton(
-                    onPressed: () async {
-                      final success = await ref.read(backupProvider).ensureBackupSubkey(context);
-                      if (success) {
-                        backupCompleted = true;
-                      }
-                    },
-                    child: const Text('Start Backup'),
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              backupServiceProvider.overrideWithValue(fakeBackup),
+              vaultProvider.overrideWith((ref) => fakeVault),
+            ],
+            child: MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: InheritedGoRouter(
+                goRouter: mockRouter,
+                child: Scaffold(
+                  body: Consumer(
+                    builder: (context, ref, _) => ElevatedButton(
+                      onPressed: () async {
+                        final success = await ref
+                            .read(backupProvider)
+                            .ensureBackupSubkey(context);
+                        if (success) {
+                          backupCompleted = true;
+                        }
+                      },
+                      child: const Text('Start Backup'),
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Tap 'Start Backup'
-      await tester.tap(find.text('Start Backup'));
-      await tester.pumpAndSettle();
+        // Tap 'Start Backup'
+        await tester.tap(find.text('Start Backup'));
+        await tester.pumpAndSettle();
 
-      // Dialog is displayed: "Create recovery key"
-      expect(find.byType(AlertDialog), findsOneWidget);
-      expect(find.text('Continue'), findsOneWidget);
+        // Dialog is displayed: "Create recovery key"
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.text('Continue'), findsOneWidget);
 
-      // Tap 'Continue'
-      await tester.tap(find.text('Continue'));
-      await tester.pumpAndSettle();
+        // Tap 'Continue'
+        await tester.tap(find.text('Continue'));
+        await tester.pumpAndSettle();
 
-      // Proves it navigated to /vault/recovery-key!
-      expect(mockRouter.pushedLocations, contains('/vault/recovery-key'));
+        // Proves it navigated to /vault/recovery-key!
+        expect(mockRouter.pushedLocations, contains('/vault/recovery-key'));
 
-      // Proves backup continued afterwards!
-      expect(backupCompleted, isTrue);
-      expect(await fakeBackup.hasStoredBackupSubkey(), isTrue);
-    });
+        // Proves backup continued afterwards!
+        expect(backupCompleted, isTrue);
+        expect(await fakeBackup.hasStoredBackupSubkey(), isTrue);
+      },
+    );
   });
 }

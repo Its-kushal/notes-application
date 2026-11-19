@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/spacing.dart';
 import '../../../../l10n/l10n_extension.dart';
@@ -28,7 +29,9 @@ class BackupReminderBanner extends ConsumerWidget {
       ),
       padding: AppSpacing.paddingMd,
       decoration: BoxDecoration(
-        color: isDark ? AppColors.charcoal : AppColors.primary.withValues(alpha: 0.08),
+        color: isDark
+            ? AppColors.charcoal
+            : AppColors.primary.withValues(alpha: 0.08),
         borderRadius: AppSpacing.borderRadiusMd,
         border: Border.all(
           color: AppColors.primary.withValues(alpha: 0.3),
@@ -68,7 +71,9 @@ class BackupReminderBanner extends ConsumerWidget {
           Text(
             l10n.backupReminderBannerMessage,
             style: textTheme.bodySmall?.copyWith(
-              color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : AppColors.lightTextSecondary,
             ),
           ),
           AppSpacing.vGapSm,

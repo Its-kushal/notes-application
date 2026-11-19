@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leaflock/features/file_viewer/domain/file_decoder.dart';
 import 'package:leaflock/features/notes/domain/note.dart';
@@ -56,7 +57,13 @@ void main() {
 
     test('replaces invalid UTF-8 bytes with replacement char and sets warning flag', () {
       // 0xFF and 0xC0 are invalid UTF-8 sequences without BOM
-      final bytes = Uint8List.fromList([0x48, 0x65, 0xFF, 0x6C, 0x6F]); // "He<FF>lo"
+      final bytes = Uint8List.fromList([
+        0x48,
+        0x65,
+        0xFF,
+        0x6C,
+        0x6F,
+      ]); // "He<FF>lo"
       final result = FileDecoder.decodeBytes(bytes);
 
       expect(result.isSuccess, isTrue);
@@ -66,7 +73,14 @@ void main() {
     });
 
     test('rejects binary file containing NUL bytes', () {
-      final bytes = Uint8List.fromList([0x48, 0x65, 0x00, 0x6C, 0x6C, 0x6F]); // Contains 0x00
+      final bytes = Uint8List.fromList([
+        0x48,
+        0x65,
+        0x00,
+        0x6C,
+        0x6C,
+        0x6F,
+      ]); // Contains 0x00
       final result = FileDecoder.decodeBytes(bytes);
 
       expect(result.isSuccess, isFalse);
@@ -123,7 +137,9 @@ void main() {
 
   group('FileDecoder - Line Ending Normalization', () {
     test('normalizes CRLF to LF', () {
-      final bytes = Uint8List.fromList(utf8.encode('line 1\r\nline 2\r\nline 3'));
+      final bytes = Uint8List.fromList(
+        utf8.encode('line 1\r\nline 2\r\nline 3'),
+      );
       final result = FileDecoder.decodeBytes(bytes);
 
       expect(result.text, equals('line 1\nline 2\nline 3'));
@@ -139,7 +155,9 @@ void main() {
     });
 
     test('normalizes mixed CRLF, CR, and LF to LF', () {
-      final bytes = Uint8List.fromList(utf8.encode('line 1\r\nline 2\rline 3\nline 4'));
+      final bytes = Uint8List.fromList(
+        utf8.encode('line 1\r\nline 2\rline 3\nline 4'),
+      );
       final result = FileDecoder.decodeBytes(bytes);
 
       expect(result.text, equals('line 1\nline 2\nline 3\nline 4'));
@@ -152,15 +170,27 @@ void main() {
       expect(FileDecoder.extractTitle('README.md'), equals('README'));
       expect(FileDecoder.extractTitle('guide.markdown'), equals('guide'));
       expect(FileDecoder.extractTitle('notes.text'), equals('notes'));
-      expect(FileDecoder.extractTitle('Meeting 3.5 summary.txt'), equals('Meeting 3.5 summary'));
-      expect(FileDecoder.extractTitle('Meeting 3.5 summary'), equals('Meeting 3.5 summary'));
-      expect(FileDecoder.extractTitle('archive.3.5.zip'), equals('archive.3.5.zip'));
+      expect(
+        FileDecoder.extractTitle('Meeting 3.5 summary.txt'),
+        equals('Meeting 3.5 summary'),
+      );
+      expect(
+        FileDecoder.extractTitle('Meeting 3.5 summary'),
+        equals('Meeting 3.5 summary'),
+      );
+      expect(
+        FileDecoder.extractTitle('archive.3.5.zip'),
+        equals('archive.3.5.zip'),
+      );
     });
 
     test('extractTitle preserves filename when there is no extension or non-text extension', () {
       expect(FileDecoder.extractTitle('LICENSE'), equals('LICENSE'));
       expect(FileDecoder.extractTitle('notes'), equals('notes'));
-      expect(FileDecoder.extractTitle('Meeting 3.5 summary'), equals('Meeting 3.5 summary'));
+      expect(
+        FileDecoder.extractTitle('Meeting 3.5 summary'),
+        equals('Meeting 3.5 summary'),
+      );
       expect(FileDecoder.extractTitle('photo.png'), equals('photo.png'));
     });
 
@@ -183,22 +213,25 @@ void main() {
       expect(capped.length, equals(max));
     });
 
-    test('note creation from file has locked=false and isChecklistMode=false', () {
-      final title = FileDecoder.extractTitle('meeting_minutes.txt');
-      final body = FileDecoder.capBody('Discuss roadmap and deliverables');
+    test(
+      'note creation from file has locked=false and isChecklistMode=false',
+      () {
+        final title = FileDecoder.extractTitle('meeting_minutes.txt');
+        final body = FileDecoder.capBody('Discuss roadmap and deliverables');
 
-      final note = Note.create(
-        title: title,
-        body: body,
-        isChecklistMode: false,
-      );
+        final note = Note.create(
+          title: title,
+          body: body,
+          isChecklistMode: false,
+        );
 
-      expect(note.title, equals('meeting_minutes'));
-      expect(note.body, equals('Discuss roadmap and deliverables'));
-      expect(note.isLocked, isFalse);
-      expect(note.isChecklistMode, isFalse);
-      expect(note.isArchived, isFalse);
-      expect(note.isPinned, isFalse);
-    });
+        expect(note.title, equals('meeting_minutes'));
+        expect(note.body, equals('Discuss roadmap and deliverables'));
+        expect(note.isLocked, isFalse);
+        expect(note.isChecklistMode, isFalse);
+        expect(note.isArchived, isFalse);
+        expect(note.isPinned, isFalse);
+      },
+    );
   });
 }

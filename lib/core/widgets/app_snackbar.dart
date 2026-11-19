@@ -23,10 +23,7 @@ abstract final class AppSnackBar {
         duration: duration,
         persist: false,
         action: (actionLabel != null && onAction != null)
-            ? SnackBarAction(
-                label: actionLabel,
-                onPressed: onAction,
-              )
+            ? SnackBarAction(label: actionLabel, onPressed: onAction)
             : null,
       ),
     );

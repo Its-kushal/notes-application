@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/spacing.dart';
 
@@ -52,28 +53,29 @@ class PinPadWidget extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(
-                max(pin.length, minDigits),
-                (index) {
-                  final isFilled = index < pin.length;
-                  return AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-                    width: isFilled ? 16 : 12,
-                    height: isFilled ? 16 : 12,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
+              children: List.generate(max(pin.length, minDigits), (index) {
+                final isFilled = index < pin.length;
+                return AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+                  width: isFilled ? 16 : 12,
+                  height: isFilled ? 16 : 12,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isFilled
+                        ? AppColors.primary
+                        : (isDark
+                              ? theme.colorScheme.surfaceContainerHighest
+                              : AppColors.lightBorder),
+                    border: Border.all(
                       color: isFilled
                           ? AppColors.primary
-                          : (isDark ? theme.colorScheme.surfaceContainerHighest : AppColors.lightBorder),
-                      border: Border.all(
-                        color: isFilled ? AppColors.primary : theme.colorScheme.outline,
-                        width: 1.5,
-                      ),
+                          : theme.colorScheme.outline,
+                      width: 1.5,
                     ),
-                  );
-                },
-              ),
+                  ),
+                );
+              }),
             ),
           ),
         ),
@@ -130,7 +132,9 @@ class PinPadWidget extends StatelessWidget {
       button: true,
       label: 'Digit $digit',
       child: Material(
-        color: isDark ? theme.colorScheme.surfaceContainerHighest : theme.colorScheme.surface,
+        color: isDark
+            ? theme.colorScheme.surfaceContainerHighest
+            : theme.colorScheme.surface,
         shape: const CircleBorder(),
         elevation: 1,
         child: InkWell(
@@ -142,9 +146,7 @@ class PinPadWidget extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(
-                color: theme.colorScheme.outlineVariant,
-              ),
+              border: Border.all(color: theme.colorScheme.outlineVariant),
             ),
             child: Text(
               digit,

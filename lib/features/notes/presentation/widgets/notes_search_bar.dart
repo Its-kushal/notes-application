@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/spacing.dart';
 import '../../../../l10n/l10n_extension.dart';
@@ -39,7 +40,9 @@ class NotesSearchBar extends StatelessWidget {
                 hintText: l10n.searchNotes,
                 prefixIcon: Icon(
                   Icons.search,
-                  color: isDark ? AppColors.darkTextHint : AppColors.lightTextHint,
+                  color: isDark
+                      ? AppColors.darkTextHint
+                      : AppColors.lightTextHint,
                 ),
                 suffixIcon: controller.text.isNotEmpty
                     ? IconButton(
@@ -62,10 +65,7 @@ class NotesSearchBar extends StatelessWidget {
               ),
             ),
           ),
-          if (trailing != null) ...[
-            AppSpacing.hGapSm,
-            trailing!,
-          ],
+          if (trailing != null) ...[AppSpacing.hGapSm, trailing!],
         ],
       ),
     );

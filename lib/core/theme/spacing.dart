@@ -18,9 +18,15 @@ abstract final class AppSpacing {
   static const double radiusLg = 16.0;
 
   // BorderRadius Tokens
-  static const BorderRadius borderRadiusSm = BorderRadius.all(Radius.circular(radiusSm));
-  static const BorderRadius borderRadiusMd = BorderRadius.all(Radius.circular(radiusMd));
-  static const BorderRadius borderRadiusLg = BorderRadius.all(Radius.circular(radiusLg));
+  static const BorderRadius borderRadiusSm = BorderRadius.all(
+    Radius.circular(radiusSm),
+  );
+  static const BorderRadius borderRadiusMd = BorderRadius.all(
+    Radius.circular(radiusMd),
+  );
+  static const BorderRadius borderRadiusLg = BorderRadius.all(
+    Radius.circular(radiusLg),
+  );
 
   // Common Gap Widgets (SizedBox)
   static const SizedBox gapXs = SizedBox(height: xs, width: xs);
@@ -66,7 +72,10 @@ abstract final class AppSpacing {
   static const EdgeInsets paddingVXl = EdgeInsets.symmetric(vertical: xl);
 
   // Screen Content Insets
-  static const EdgeInsets screenPadding = EdgeInsets.symmetric(horizontal: lg, vertical: md);
+  static const EdgeInsets screenPadding = EdgeInsets.symmetric(
+    horizontal: lg,
+    vertical: md,
+  );
 }
 
 typedef Spacing = AppSpacing;

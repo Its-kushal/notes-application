@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leaflock/core/crypto/recovery_key_service.dart';
 
@@ -48,27 +49,33 @@ void main() {
       }
     });
 
-    test('Normalization handles lowercase, spaces, dashes, O->0, I->1, L->1', () {
-      final seq = Uint8List.fromList(List.generate(16, (i) => i));
-      final key = RecoveryKeyService.encodeBytes(seq);
+    test(
+      'Normalization handles lowercase, spaces, dashes, O->0, I->1, L->1',
+      () {
+        final seq = Uint8List.fromList(List.generate(16, (i) => i));
+        final key = RecoveryKeyService.encodeBytes(seq);
 
-      // Mutate formatting: lowercase, spaces, extra dashes, tabs
-      String mutated = key.toLowerCase().replaceAll('-', '  - ');
-      final decoded1 = RecoveryKeyService.decodeKey(mutated);
-      expect(decoded1, equals(seq));
+        // Mutate formatting: lowercase, spaces, extra dashes, tabs
+        String mutated = key.toLowerCase().replaceAll('-', '  - ');
+        final decoded1 = RecoveryKeyService.decodeKey(mutated);
+        expect(decoded1, equals(seq));
 
-      // Test mapping of O->0, I->1, L->1 in a valid key
-      final rawKey = RecoveryKeyService.normalize(key);
-      // Replace instances of '0' with 'O' and '1' with 'I' or 'L'
-      final replaced = rawKey.split('').map((c) {
-        if (c == '0') return 'O';
-        if (c == '1') return 'I';
-        return c;
-      }).join('');
+        // Test mapping of O->0, I->1, L->1 in a valid key
+        final rawKey = RecoveryKeyService.normalize(key);
+        // Replace instances of '0' with 'O' and '1' with 'I' or 'L'
+        final replaced = rawKey
+            .split('')
+            .map((c) {
+              if (c == '0') return 'O';
+              if (c == '1') return 'I';
+              return c;
+            })
+            .join('');
 
-      final decoded2 = RecoveryKeyService.decodeKey(replaced);
-      expect(decoded2, equals(seq));
-    });
+        final decoded2 = RecoveryKeyService.decodeKey(replaced);
+        expect(decoded2, equals(seq));
+      },
+    );
 
     test('Checksum detects ANY single-character substitution across all 28 positions', () {
       final rng = Random(12345);
@@ -82,15 +89,21 @@ void main() {
 
       for (int pos = 0; pos < 28; pos++) {
         final originalChar = raw[pos];
-        for (int symbolIdx = 0; symbolIdx < RecoveryKeyService.alphabet.length; symbolIdx++) {
+        for (
+          int symbolIdx = 0;
+          symbolIdx < RecoveryKeyService.alphabet.length;
+          symbolIdx++
+        ) {
           final replacementChar = RecoveryKeyService.alphabet[symbolIdx];
           if (replacementChar == originalChar) continue;
 
-          final corrupted = raw.substring(0, pos) + replacementChar + raw.substring(pos + 1);
+          final corrupted =
+              raw.substring(0, pos) + replacementChar + raw.substring(pos + 1);
           expect(
             () => RecoveryKeyService.decodeKey(corrupted),
             throwsA(isA<RecoveryKeyChecksumException>()),
-            reason: 'Substitution at pos $pos with $replacementChar must fail checksum',
+            reason:
+                'Substitution at pos $pos with $replacementChar must fail checksum',
           );
         }
       }
@@ -108,7 +121,8 @@ void main() {
       for (int pos = 0; pos < 27; pos++) {
         if (raw[pos] == raw[pos + 1]) continue;
 
-        final swapped = raw.substring(0, pos) +
+        final swapped =
+            raw.substring(0, pos) +
             raw[pos + 1] +
             raw[pos] +
             raw.substring(pos + 2);
@@ -209,56 +223,62 @@ void main() {
       expect(unwrapped, equals(vaultKey));
     });
 
-    test('Wrong recovery key fails unwrap cleanly with RecoveryKeyAuthException', () async {
-      final key1Str = RecoveryKeyService.generateKey();
-      final key2Str = RecoveryKeyService.generateKey();
-      final key1Bytes = RecoveryKeyService.decodeKey(key1Str);
-      final key2Bytes = RecoveryKeyService.decodeKey(key2Str);
+    test(
+      'Wrong recovery key fails unwrap cleanly with RecoveryKeyAuthException',
+      () async {
+        final key1Str = RecoveryKeyService.generateKey();
+        final key2Str = RecoveryKeyService.generateKey();
+        final key1Bytes = RecoveryKeyService.decodeKey(key1Str);
+        final key2Bytes = RecoveryKeyService.decodeKey(key2Str);
 
-      final box = await RecoveryKeyService.wrapVaultKey(
-        vaultKey: vaultKey,
-        recoveryKeyBytes: key1Bytes,
-        salt: salt,
-        iv: iv,
-      );
-
-      await expectLater(
-        () => RecoveryKeyService.unwrapVaultKey(
-          wrappedVaultKey: Uint8List.fromList(box.cipherText),
-          iv: iv,
-          tag: Uint8List.fromList(box.mac.bytes),
-          recoveryKeyBytes: key2Bytes,
+        final box = await RecoveryKeyService.wrapVaultKey(
+          vaultKey: vaultKey,
+          recoveryKeyBytes: key1Bytes,
           salt: salt,
-        ),
-        throwsA(isA<RecoveryKeyAuthException>()),
-      );
-    });
-
-    test('Tampered ciphertext fails unwrap with RecoveryKeyAuthException', () async {
-      final keyStr = RecoveryKeyService.generateKey();
-      final keyBytes = RecoveryKeyService.decodeKey(keyStr);
-
-      final box = await RecoveryKeyService.wrapVaultKey(
-        vaultKey: vaultKey,
-        recoveryKeyBytes: keyBytes,
-        salt: salt,
-        iv: iv,
-      );
-
-      final tamperedCiphertext = Uint8List.fromList(box.cipherText);
-      tamperedCiphertext[0] ^= 0xFF;
-
-      await expectLater(
-        () => RecoveryKeyService.unwrapVaultKey(
-          wrappedVaultKey: tamperedCiphertext,
           iv: iv,
-          tag: Uint8List.fromList(box.mac.bytes),
+        );
+
+        await expectLater(
+          () => RecoveryKeyService.unwrapVaultKey(
+            wrappedVaultKey: Uint8List.fromList(box.cipherText),
+            iv: iv,
+            tag: Uint8List.fromList(box.mac.bytes),
+            recoveryKeyBytes: key2Bytes,
+            salt: salt,
+          ),
+          throwsA(isA<RecoveryKeyAuthException>()),
+        );
+      },
+    );
+
+    test(
+      'Tampered ciphertext fails unwrap with RecoveryKeyAuthException',
+      () async {
+        final keyStr = RecoveryKeyService.generateKey();
+        final keyBytes = RecoveryKeyService.decodeKey(keyStr);
+
+        final box = await RecoveryKeyService.wrapVaultKey(
+          vaultKey: vaultKey,
           recoveryKeyBytes: keyBytes,
           salt: salt,
-        ),
-        throwsA(isA<RecoveryKeyAuthException>()),
-      );
-    });
+          iv: iv,
+        );
+
+        final tamperedCiphertext = Uint8List.fromList(box.cipherText);
+        tamperedCiphertext[0] ^= 0xFF;
+
+        await expectLater(
+          () => RecoveryKeyService.unwrapVaultKey(
+            wrappedVaultKey: tamperedCiphertext,
+            iv: iv,
+            tag: Uint8List.fromList(box.mac.bytes),
+            recoveryKeyBytes: keyBytes,
+            salt: salt,
+          ),
+          throwsA(isA<RecoveryKeyAuthException>()),
+        );
+      },
+    );
 
     test('AAD mismatch fails unwrap with RecoveryKeyAuthException', () async {
       final keyStr = RecoveryKeyService.generateKey();

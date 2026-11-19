@@ -18,6 +18,7 @@ class SettableClock {
   void advance(Duration duration) {
     _currentTime = _currentTime.add(duration);
   }
+
   void setTime(DateTime time) {
     _currentTime = time;
   }
@@ -68,10 +69,16 @@ void main() {
         recoveryKeyString: recoveryKey,
       );
 
-      final unlockedNote = Note.create(title: 'Unlocked Note', body: 'Safe content');
+      final unlockedNote = Note.create(
+        title: 'Unlocked Note',
+        body: 'Safe content',
+      );
       await repo.insertNote(unlockedNote);
 
-      final lockedNote = Note.create(title: 'Locked Note', body: 'Secret content');
+      final lockedNote = Note.create(
+        title: 'Locked Note',
+        body: 'Secret content',
+      );
       await repo.insertNote(lockedNote);
       await repo.lockNote(lockedNote.id, vaultService.vaultKey!);
 
@@ -120,55 +127,64 @@ void main() {
       expect(await vaultService.hasVault(), isTrue);
     });
 
-    test('A1: Immediate reset with paper recovery key and typed DELETE', () async {
-      final recoveryKey = RecoveryKeyService.generateKey();
-      await vaultService.setupVault(
-        secret: '1234',
-        credentialType: CredentialType.pin,
-        iterations: 1000,
-        recoveryKeyString: recoveryKey,
-      );
-
-      final lockedNote = Note.create(title: 'Locked Note', body: 'Confidential');
-      await repo.insertNote(lockedNote);
-      await repo.lockNote(lockedNote.id, vaultService.vaultKey!);
-
-      final unlockedNote = Note.create(title: 'Regular Note', body: 'Public text');
-      await repo.insertNote(unlockedNote);
-
-      // Wrong confirmation text rejected
-      await expectLater(
-        vaultService.immediateResetWithRecoveryKey(
+    test(
+      'A1: Immediate reset with paper recovery key and typed DELETE',
+      () async {
+        final recoveryKey = RecoveryKeyService.generateKey();
+        await vaultService.setupVault(
+          secret: '1234',
+          credentialType: CredentialType.pin,
+          iterations: 1000,
           recoveryKeyString: recoveryKey,
-          confirmationText: 'WRONG',
-        ),
-        throwsA(isA<ArgumentError>()),
-      );
+        );
 
-      // Wrong recovery key rejected and counted towards recovery failed attempts
-      final wrongKey = RecoveryKeyService.generateKey();
-      await expectLater(
-        vaultService.immediateResetWithRecoveryKey(
-          recoveryKeyString: wrongKey,
+        final lockedNote = Note.create(
+          title: 'Locked Note',
+          body: 'Confidential',
+        );
+        await repo.insertNote(lockedNote);
+        await repo.lockNote(lockedNote.id, vaultService.vaultKey!);
+
+        final unlockedNote = Note.create(
+          title: 'Regular Note',
+          body: 'Public text',
+        );
+        await repo.insertNote(unlockedNote);
+
+        // Wrong confirmation text rejected
+        await expectLater(
+          vaultService.immediateResetWithRecoveryKey(
+            recoveryKeyString: recoveryKey,
+            confirmationText: 'WRONG',
+          ),
+          throwsA(isA<ArgumentError>()),
+        );
+
+        // Wrong recovery key rejected and counted towards recovery failed attempts
+        final wrongKey = RecoveryKeyService.generateKey();
+        await expectLater(
+          vaultService.immediateResetWithRecoveryKey(
+            recoveryKeyString: wrongKey,
+            confirmationText: 'DELETE',
+          ),
+          throwsA(isA<RecoveryKeyAuthException>()),
+        );
+        expect(await vaultService.getRecoveryFailedAttempts(), equals(1));
+        expect(await vaultService.hasVault(), isTrue);
+
+        // Valid recovery key + DELETE executes reset
+        await vaultService.immediateResetWithRecoveryKey(
+          recoveryKeyString: recoveryKey,
           confirmationText: 'DELETE',
-        ),
-        throwsA(isA<RecoveryKeyAuthException>()),
-      );
-      expect(await vaultService.getRecoveryFailedAttempts(), equals(1));
-      expect(await vaultService.hasVault(), isTrue);
+        );
 
-      // Valid recovery key + DELETE executes reset
-      await vaultService.immediateResetWithRecoveryKey(
-        recoveryKeyString: recoveryKey,
-        confirmationText: 'DELETE',
-      );
-
-      expect(await vaultService.hasVault(), isFalse);
-      expect(await vaultService.getVaultMetadata(), isNull);
-      final remainingNotes = await repo.getActiveNotes();
-      expect(remainingNotes.length, equals(1));
-      expect(remainingNotes.first.id, equals(unlockedNote.id));
-    });
+        expect(await vaultService.hasVault(), isFalse);
+        expect(await vaultService.getVaultMetadata(), isNull);
+        final remainingNotes = await repo.getActiveNotes();
+        expect(remainingNotes.length, equals(1));
+        expect(remainingNotes.first.id, equals(unlockedNote.id));
+      },
+    );
 
     test('A2, A3: Delayed reset lifecycle (request, 71h rejected, 72h accepted)', () async {
       await vaultService.setupVault(
@@ -221,7 +237,10 @@ void main() {
       // Complete reset with DELETE
       await vaultService.completeDelayedReset(confirmationText: 'DELETE');
       expect(await vaultService.hasVault(), isFalse);
-      expect(await vaultService.getDelayedResetStatus().then((s) => s.isRequested), isFalse);
+      expect(
+        await vaultService.getDelayedResetStatus().then((s) => s.isRequested),
+        isFalse,
+      );
 
       final remaining = await repo.getActiveNotes();
       expect(remaining, isEmpty);
@@ -312,7 +331,9 @@ void main() {
 
   group('Requirement D: Schema v4 Migration & Integrity Check Test', () {
     test('Repairs v3 database lacking recovery columns, runs integrity check, and preserves notes', () async {
-      final tempDir = Directory.systemTemp.createTempSync('schema_v4_repair_test_');
+      final tempDir = Directory.systemTemp.createTempSync(
+        'schema_v4_repair_test_',
+      );
       final dbPath = '${tempDir.path}/v3_lacking_columns.db';
 
       // 1. Create a database file simulating a v3 database that was missing recovery columns
@@ -392,8 +413,12 @@ void main() {
 
       // Verify that columns were indeed missing in the v3 DB
       final checkDb = await databaseFactoryFfi.openDatabase(dbPath);
-      final rawColsBefore = await checkDb.rawQuery("PRAGMA table_info('vault_metadata');");
-      final colNamesBefore = rawColsBefore.map((c) => c['name'] as String).toSet();
+      final rawColsBefore = await checkDb.rawQuery(
+        "PRAGMA table_info('vault_metadata');",
+      );
+      final colNamesBefore = rawColsBefore
+          .map((c) => c['name'] as String)
+          .toSet();
       expect(colNamesBefore.contains('recovery_salt'), isFalse);
       expect(colNamesBefore.contains('recovery_wrapped_key'), isFalse);
       expect(colNamesBefore.contains('credential_type'), isFalse);
@@ -413,8 +438,12 @@ void main() {
       final newVersion = versionRows.first.values.first as int;
       expect(newVersion, equals(4));
 
-      final rawColsAfter = await db.rawQuery("PRAGMA table_info('vault_metadata');");
-      final colNamesAfter = rawColsAfter.map((c) => c['name'] as String).toSet();
+      final rawColsAfter = await db.rawQuery(
+        "PRAGMA table_info('vault_metadata');",
+      );
+      final colNamesAfter = rawColsAfter
+          .map((c) => c['name'] as String)
+          .toSet();
       expect(colNamesAfter.contains('recovery_salt'), isTrue);
       expect(colNamesAfter.contains('recovery_wrapped_key'), isTrue);
       expect(colNamesAfter.contains('recovery_iv'), isTrue);
@@ -426,7 +455,10 @@ void main() {
       final notes = await db.query('notes');
       expect(notes.length, equals(1));
       expect(notes.first['title'], equals('Pre-migration note'));
-      expect(notes.first['body'], equals('Important data that must be preserved'));
+      expect(
+        notes.first['body'],
+        equals('Important data that must be preserved'),
+      );
 
       final metaRows = await db.query('vault_metadata');
       expect(metaRows.length, equals(1));

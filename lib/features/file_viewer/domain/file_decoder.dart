@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'opened_file.dart';
 
 /// Result of decoding a file.
@@ -8,11 +9,7 @@ class FileDecodeResult {
   final String? error;
   final bool hasInvalidBytes;
 
-  const FileDecodeResult({
-    this.text,
-    this.error,
-    this.hasInvalidBytes = false,
-  });
+  const FileDecodeResult({this.text, this.error, this.hasInvalidBytes = false});
 
   bool get isSuccess => error == null && text != null;
 }
@@ -33,16 +30,11 @@ class FileDecoder {
   /// Decodes a raw byte buffer according to M4.6 rules.
   static FileDecodeResult decodeBytes(Uint8List bytes) {
     if (bytes.length > maxFileBytes) {
-      return const FileDecodeResult(
-        error: errorTooLarge,
-      );
+      return const FileDecodeResult(error: errorTooLarge);
     }
 
     if (bytes.isEmpty) {
-      return const FileDecodeResult(
-        text: '',
-        error: errorEmpty,
-      );
+      return const FileDecodeResult(text: '', error: errorEmpty);
     }
 
     String? decodedText;
@@ -68,9 +60,7 @@ class FileDecoder {
       // No BOM: Check for NUL byte in raw bytes (reject binary file)
       for (int i = 0; i < bytes.length; i++) {
         if (bytes[i] == 0) {
-          return const FileDecodeResult(
-            error: errorBinary,
-          );
+          return const FileDecodeResult(error: errorBinary);
         }
       }
 
@@ -80,20 +70,18 @@ class FileDecoder {
     }
 
     if (decodedText == null) {
-      return const FileDecodeResult(
-        error: errorUnreadable,
-      );
+      return const FileDecodeResult(error: errorUnreadable);
     }
 
     // Check if decoded text contains NUL character (e.g. from UTF-16 encoded binary)
     if (decodedText.contains('\u0000')) {
-      return const FileDecodeResult(
-        error: errorBinary,
-      );
+      return const FileDecodeResult(error: errorBinary);
     }
 
     // Line ending normalization: CRLF -> LF, CR -> LF
-    final normalized = decodedText.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+    final normalized = decodedText
+        .replaceAll('\r\n', '\n')
+        .replaceAll('\r', '\n');
 
     return FileDecodeResult(
       text: normalized,
@@ -142,7 +130,9 @@ class FileDecoder {
     bool isFromExternalApp = true,
   }) {
     final name = (map['name'] as String?)?.trim();
-    final displayName = (name != null && name.isNotEmpty) ? name : 'Untitled Note';
+    final displayName = (name != null && name.isNotEmpty)
+        ? name
+        : 'Untitled Note';
     final error = map['error'] as String?;
     if (error != null) {
       return OpenedFile(
@@ -220,7 +210,9 @@ class FileDecoder {
     }
 
     final match = _knownTextExtensionRegex.firstMatch(trimmed);
-    final base = (match != null) ? trimmed.substring(0, match.start).trim() : trimmed;
+    final base = (match != null)
+        ? trimmed.substring(0, match.start).trim()
+        : trimmed;
     return base.isEmpty ? 'Untitled Note' : base;
   }
 

@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+
 import '../../features/notes/domain/checklist_item.dart';
 import '../../features/notes/domain/note.dart';
 import 'app_database.dart';
@@ -16,7 +18,9 @@ class BenchmarkSeeder {
   /// Returns the number of seeded notes inserted.
   static Future<int> seed5000Notes(AppDatabase appDb) async {
     if (!kDebugMode) {
-      throw UnsupportedError('Benchmark seeder is strictly disabled in release builds.');
+      throw UnsupportedError(
+        'Benchmark seeder is strictly disabled in release builds.',
+      );
     }
 
     final db = appDb.database;
@@ -58,7 +62,10 @@ class BenchmarkSeeder {
           );
         }
         body = buffer.toString().trim();
-        wordCount = body.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
+        wordCount = body
+            .split(RegExp(r'\s+'))
+            .where((w) => w.isNotEmpty)
+            .length;
       }
 
       final createdAt = now - (i * 60000); // 1 minute intervals going backwards

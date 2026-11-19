@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -37,14 +38,14 @@ void main() {
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
-      log.add(call);
-      if (call.method == 'getInitialFile') {
-        return initialFileResponse;
-      } else if (call.method == 'exitExternalViewer') {
-        return true;
-      }
-      return null;
-    });
+          log.add(call);
+          if (call.method == 'getInitialFile') {
+            return initialFileResponse;
+          } else if (call.method == 'exitExternalViewer') {
+            return true;
+          }
+          return null;
+        });
   });
 
   tearDown(() {
@@ -62,10 +63,7 @@ void main() {
         'error': null,
       };
 
-      final service = FileIntentService(
-        router: mockRouter,
-        channel: channel,
-      );
+      final service = FileIntentService(router: mockRouter, channel: channel);
 
       service.startListening();
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -98,10 +96,7 @@ void main() {
         'error': null,
       };
 
-      final service = FileIntentService(
-        router: mockRouter,
-        channel: channel,
-      );
+      final service = FileIntentService(router: mockRouter, channel: channel);
 
       service.startListening();
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -126,10 +121,7 @@ void main() {
         'error': null,
       };
 
-      final service = FileIntentService(
-        router: mockRouter,
-        channel: channel,
-      );
+      final service = FileIntentService(router: mockRouter, channel: channel);
 
       service.startListening();
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -140,27 +132,27 @@ void main() {
       expect(opened.error, isNull);
     });
 
-    test('channel supplies invalid bytes with replacement char and warning', () async {
-      final bytes = Uint8List.fromList([0x48, 0x65, 0xFF, 0x6C, 0x6F]);
-      initialFileResponse = {
-        'name': 'corrupted.txt',
-        'bytes': bytes,
-        'error': null,
-      };
+    test(
+      'channel supplies invalid bytes with replacement char and warning',
+      () async {
+        final bytes = Uint8List.fromList([0x48, 0x65, 0xFF, 0x6C, 0x6F]);
+        initialFileResponse = {
+          'name': 'corrupted.txt',
+          'bytes': bytes,
+          'error': null,
+        };
 
-      final service = FileIntentService(
-        router: mockRouter,
-        channel: channel,
-      );
+        final service = FileIntentService(router: mockRouter, channel: channel);
 
-      service.startListening();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+        service.startListening();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
 
-      final opened = mockRouter.pushedExtras.first as OpenedFile;
-      expect(opened.text, equals('He\uFFFDlo'));
-      expect(opened.hasInvalidBytes, isTrue);
-      expect(opened.error, isNull);
-    });
+        final opened = mockRouter.pushedExtras.first as OpenedFile;
+        expect(opened.text, equals('He\uFFFDlo'));
+        expect(opened.hasInvalidBytes, isTrue);
+        expect(opened.error, isNull);
+      },
+    );
 
     test('channel supplies exactly 2 MB bytes (passes)', () async {
       const size = 2 * 1024 * 1024;
@@ -171,10 +163,7 @@ void main() {
         'error': null,
       };
 
-      final service = FileIntentService(
-        router: mockRouter,
-        channel: channel,
-      );
+      final service = FileIntentService(router: mockRouter, channel: channel);
 
       service.startListening();
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -193,10 +182,7 @@ void main() {
         'error': null,
       };
 
-      final service = FileIntentService(
-        router: mockRouter,
-        channel: channel,
-      );
+      final service = FileIntentService(router: mockRouter, channel: channel);
 
       service.startListening();
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -209,10 +195,7 @@ void main() {
     test('does not route when cold-start initial file is null', () async {
       initialFileResponse = null;
 
-      final service = FileIntentService(
-        router: mockRouter,
-        channel: channel,
-      );
+      final service = FileIntentService(router: mockRouter, channel: channel);
 
       service.startListening();
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -222,10 +205,7 @@ void main() {
     });
 
     test('warm-start: onFileOpened method call decodes raw bytes', () async {
-      final service = FileIntentService(
-        router: mockRouter,
-        channel: channel,
-      );
+      final service = FileIntentService(router: mockRouter, channel: channel);
 
       service.startListening();
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -244,7 +224,11 @@ void main() {
       );
 
       await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .handlePlatformMessage('com.leaflock.app/security_test', byteData, (_) {});
+          .handlePlatformMessage(
+            'com.leaflock.app/security_test',
+            byteData,
+            (_) {},
+          );
 
       expect(mockRouter.pushedLocations, contains('/file-viewer'));
       final opened = mockRouter.pushedExtras.first as OpenedFile;
@@ -253,15 +237,15 @@ void main() {
       expect(opened.error, isNull);
     });
 
-    test('exitExternalViewer invokes native exitExternalViewer channel method', () async {
-      final service = FileIntentService(
-        router: mockRouter,
-        channel: channel,
-      );
+    test(
+      'exitExternalViewer invokes native exitExternalViewer channel method',
+      () async {
+        final service = FileIntentService(router: mockRouter, channel: channel);
 
-      await service.exitExternalViewer();
+        await service.exitExternalViewer();
 
-      expect(log.any((call) => call.method == 'exitExternalViewer'), isTrue);
-    });
+        expect(log.any((call) => call.method == 'exitExternalViewer'), isTrue);
+      },
+    );
   });
 }

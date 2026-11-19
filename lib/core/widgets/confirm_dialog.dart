@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../constants/app_colors.dart';
 import '../theme/spacing.dart';
 
@@ -78,7 +79,9 @@ class ConfirmDialog extends StatelessWidget {
         FilledButton(
           onPressed: () => Navigator.of(context).pop(true),
           style: FilledButton.styleFrom(
-            backgroundColor: isDestructive ? AppColors.error : AppColors.primary,
+            backgroundColor: isDestructive
+                ? AppColors.error
+                : AppColors.primary,
             foregroundColor: AppColors.white,
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.lg,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/spacing.dart';
 import '../../../../core/widgets/shared_widgets.dart';
@@ -33,9 +34,7 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
 
   void _navigateToNewNote() {
     final notifier = ref.read(notesListProvider);
-    final newNote = Note.create(
-      folderId: notifier.selectedFolderId,
-    );
+    final newNote = Note.create(folderId: notifier.selectedFolderId);
     context.push('/note/${newNote.id}', extra: newNote);
   }
 
@@ -63,10 +62,7 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  l10n.sortBy,
-                  style: Theme.of(ctx).textTheme.titleMedium,
-                ),
+                Text(l10n.sortBy, style: Theme.of(ctx).textTheme.titleMedium),
                 AppSpacing.vGapSm,
                 ...NoteSortField.values.map((field) {
                   final isSelected = notifier.sortOption.field == field;
@@ -91,14 +87,13 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
                   );
                 }),
                 const Divider(),
-                Text(
-                  l10n.order,
-                  style: Theme.of(ctx).textTheme.titleSmall,
-                ),
+                Text(l10n.order, style: Theme.of(ctx).textTheme.titleSmall),
                 AppSpacing.vGapXs,
                 ...NoteSortOrder.values.map((order) {
                   final isSelected = notifier.sortOption.order == order;
-                  final label = order == NoteSortOrder.ascending ? l10n.ascending : l10n.descending;
+                  final label = order == NoteSortOrder.ascending
+                      ? l10n.ascending
+                      : l10n.descending;
                   return ListTile(
                     dense: true,
                     title: Text(label),
@@ -135,9 +130,7 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: InputDecoration(
-            hintText: l10n.folderName,
-          ),
+          decoration: InputDecoration(hintText: l10n.folderName),
         ),
         actions: [
           TextButton(
@@ -182,10 +175,14 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: AppColors.error),
+                leading: const Icon(
+                  Icons.delete_outline,
+                  color: AppColors.error,
+                ),
                 title: Text(
                   l10n.deleteFolder,
-                  style: Theme.of(ctx).textTheme.bodyLarge?.copyWith(color: AppColors.error),
+                  style: Theme.of(ctx).textTheme.bodyLarge
+                      ?.copyWith(color: AppColors.error),
                 ),
                 onTap: () async {
                   Navigator.of(ctx).pop();
@@ -221,9 +218,7 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: InputDecoration(
-            hintText: l10n.folderName,
-          ),
+          decoration: InputDecoration(hintText: l10n.folderName),
         ),
         actions: [
           TextButton(
@@ -321,9 +316,7 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
                   padding: EdgeInsets.zero,
                   children: [
                     DrawerHeader(
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                      ),
+                      decoration: const BoxDecoration(color: AppColors.primary),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.end,
@@ -426,7 +419,9 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
                           ? Icons.push_pin
                           : Icons.push_pin_outlined,
                     ),
-                    tooltip: notifier.areAllSelectedPinned ? l10n.unpin : l10n.pin,
+                    tooltip: notifier.areAllSelectedPinned
+                        ? l10n.unpin
+                        : l10n.pin,
                     onPressed: () async {
                       await notifier.toggleBulkPin();
                     },
@@ -446,8 +441,7 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
                           context,
                           message: l10n.notesArchived(archivedIds.length),
                           actionLabel: l10n.undo,
-                          onAction: () =>
-                              notifier.unarchiveNotes(archivedIds),
+                          onAction: () => notifier.unarchiveNotes(archivedIds),
                         );
                       }
                     },
@@ -462,8 +456,7 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
                           context,
                           message: l10n.notesMovedToTrash(trashedIds.length),
                           actionLabel: l10n.undo,
-                          onAction: () =>
-                              notifier.restoreNotes(trashedIds),
+                          onAction: () => notifier.restoreNotes(trashedIds),
                         );
                       }
                     },
@@ -505,7 +498,9 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
               const BackupReminderBanner(),
               // Folder Filter Chips
               SizedBox(
-                height: 64 * MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0),
+                height:
+                    64 *
+                    MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0),
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(
@@ -519,7 +514,9 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
                     ),
                     ...notifier.folders.map(
                       (folder) => Padding(
-                        padding: const EdgeInsetsDirectional.only(start: AppSpacing.sm),
+                        padding: const EdgeInsetsDirectional.only(
+                          start: AppSpacing.sm,
+                        ),
                         child: InputChip(
                           selected: notifier.selectedFolderId == folder.id,
                           label: Text(folder.name),
@@ -546,122 +543,112 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
               child: notifier.isLoading
                   ? const LoadingState()
                   : notifier.errorMessage != null
-                      ? ErrorState(
-                          message: notifier.errorMessage!,
-                          onRetry: () => notifier.loadNotes(),
-                        )
-                      : notifier.notes.isEmpty
-                          ? NotesEmptyView(
-                              isSearch: notifier.searchQuery.isNotEmpty,
-                            )
-                          : RefreshIndicator(
-                              onRefresh: () => notifier.loadNotes(),
-                              child: CustomScrollView(
-                                slivers: [
-                                  if (pinnedNotes.isNotEmpty) ...[
-                                    SliverToBoxAdapter(
-                                      child: SectionHeader(
-                                        title: l10n.pinnedSectionHeader,
-                                        trailing: notifier.isSelectionMode
-                                            ? _buildSelectAllAction(context, notifier, l10n)
-                                            : null,
-                                      ),
-                                    ),
-                                    if (notifier.isGridView)
-                                      SliverPadding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: AppSpacing.sm,
-                                        ),
-                                        sliver: SliverGrid(
-                                          gridDelegate:
-                                              const SliverGridDelegateWithFixedCrossAxisCount(
-                                            crossAxisCount: 2,
-                                            childAspectRatio: 0.9,
-                                          ),
-                                          delegate:
-                                              SliverChildBuilderDelegate(
-                                            (context, index) {
-                                              final note = pinnedNotes[index];
-                                              return _buildNoteCard(
-                                                note,
-                                                notifier,
-                                              );
-                                            },
-                                            childCount: pinnedNotes.length,
-                                          ),
-                                        ),
+                  ? ErrorState(
+                      message: notifier.errorMessage!,
+                      onRetry: () => notifier.loadNotes(),
+                    )
+                  : notifier.notes.isEmpty
+                  ? NotesEmptyView(isSearch: notifier.searchQuery.isNotEmpty)
+                  : RefreshIndicator(
+                      onRefresh: () => notifier.loadNotes(),
+                      child: CustomScrollView(
+                        slivers: [
+                          if (pinnedNotes.isNotEmpty) ...[
+                            SliverToBoxAdapter(
+                              child: SectionHeader(
+                                title: l10n.pinnedSectionHeader,
+                                trailing: notifier.isSelectionMode
+                                    ? _buildSelectAllAction(
+                                        context,
+                                        notifier,
+                                        l10n,
                                       )
-                                    else
-                                      SliverList(
-                                        delegate:
-                                            SliverChildBuilderDelegate(
-                                          (context, index) {
-                                            final note = pinnedNotes[index];
-                                            return _buildNoteCard(
-                                              note,
-                                              notifier,
-                                            );
-                                          },
-                                          childCount: pinnedNotes.length,
-                                        ),
-                                      ),
-                                  ],
-                                  if (otherNotes.isNotEmpty) ...[
-                                    SliverToBoxAdapter(
-                                      child: SectionHeader(
-                                        title: pinnedNotes.isNotEmpty
-                                            ? l10n.recentSectionHeader
-                                            : l10n.notesSectionHeader,
-                                        trailing: (notifier.isSelectionMode && pinnedNotes.isEmpty)
-                                            ? _buildSelectAllAction(context, notifier, l10n)
-                                            : null,
-                                      ),
-                                    ),
-                                    if (notifier.isGridView)
-                                      SliverPadding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: AppSpacing.sm,
-                                        ),
-                                        sliver: SliverGrid(
-                                          gridDelegate:
-                                              const SliverGridDelegateWithFixedCrossAxisCount(
-                                            crossAxisCount: 2,
-                                            childAspectRatio: 0.9,
-                                          ),
-                                          delegate:
-                                              SliverChildBuilderDelegate(
-                                            (context, index) {
-                                              final note = otherNotes[index];
-                                              return _buildNoteCard(
-                                                note,
-                                                notifier,
-                                              );
-                                            },
-                                            childCount: otherNotes.length,
-                                          ),
-                                        ),
-                                      )
-                                    else
-                                      SliverList(
-                                        delegate:
-                                            SliverChildBuilderDelegate(
-                                          (context, index) {
-                                            final note = otherNotes[index];
-                                            return _buildNoteCard(
-                                              note,
-                                              notifier,
-                                            );
-                                          },
-                                          childCount: otherNotes.length,
-                                        ),
-                                      ),
-                                  ],
-                                  const SliverToBoxAdapter(
-                                    child: SizedBox(height: 80),
-                                  ),
-                                ],
+                                    : null,
                               ),
                             ),
+                            if (notifier.isGridView)
+                              SliverPadding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.sm,
+                                ),
+                                sliver: SliverGrid(
+                                  gridDelegate:
+                                      const SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: 2,
+                                        childAspectRatio: 0.9,
+                                      ),
+                                  delegate: SliverChildBuilderDelegate((
+                                    context,
+                                    index,
+                                  ) {
+                                    final note = pinnedNotes[index];
+                                    return _buildNoteCard(note, notifier);
+                                  }, childCount: pinnedNotes.length),
+                                ),
+                              )
+                            else
+                              SliverList(
+                                delegate: SliverChildBuilderDelegate((
+                                  context,
+                                  index,
+                                ) {
+                                  final note = pinnedNotes[index];
+                                  return _buildNoteCard(note, notifier);
+                                }, childCount: pinnedNotes.length),
+                              ),
+                          ],
+                          if (otherNotes.isNotEmpty) ...[
+                            SliverToBoxAdapter(
+                              child: SectionHeader(
+                                title: pinnedNotes.isNotEmpty
+                                    ? l10n.recentSectionHeader
+                                    : l10n.notesSectionHeader,
+                                trailing:
+                                    (notifier.isSelectionMode &&
+                                        pinnedNotes.isEmpty)
+                                    ? _buildSelectAllAction(
+                                        context,
+                                        notifier,
+                                        l10n,
+                                      )
+                                    : null,
+                              ),
+                            ),
+                            if (notifier.isGridView)
+                              SliverPadding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.sm,
+                                ),
+                                sliver: SliverGrid(
+                                  gridDelegate:
+                                      const SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: 2,
+                                        childAspectRatio: 0.9,
+                                      ),
+                                  delegate: SliverChildBuilderDelegate((
+                                    context,
+                                    index,
+                                  ) {
+                                    final note = otherNotes[index];
+                                    return _buildNoteCard(note, notifier);
+                                  }, childCount: otherNotes.length),
+                                ),
+                              )
+                            else
+                              SliverList(
+                                delegate: SliverChildBuilderDelegate((
+                                  context,
+                                  index,
+                                ) {
+                                  final note = otherNotes[index];
+                                  return _buildNoteCard(note, notifier);
+                                }, childCount: otherNotes.length),
+                              ),
+                          ],
+                          const SliverToBoxAdapter(child: SizedBox(height: 80)),
+                        ],
+                      ),
+                    ),
             ),
           ],
         ),
@@ -685,17 +672,15 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
   ) {
     final theme = Theme.of(context);
     final allSelected =
-        notifier.selectedCount == notifier.notes.length && notifier.notes.isNotEmpty;
+        notifier.selectedCount == notifier.notes.length &&
+        notifier.notes.isNotEmpty;
     final label = allSelected ? l10n.deselectAll : l10n.selectAll;
 
     return Semantics(
       button: true,
       label: label,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minWidth: 48,
-          minHeight: 48,
-        ),
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         child: TextButton(
           style: TextButton.styleFrom(
             visualDensity: VisualDensity.standard,

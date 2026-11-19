@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import '../../../core/crypto/id_generator.dart';
 
 /// Single item in a checklist note.
@@ -13,11 +14,7 @@ class ChecklistItem {
     this.isChecked = false,
   });
 
-  ChecklistItem copyWith({
-    String? id,
-    String? text,
-    bool? isChecked,
-  }) {
+  ChecklistItem copyWith({String? id, String? text, bool? isChecked}) {
     return ChecklistItem(
       id: id ?? this.id,
       text: text ?? this.text,
@@ -26,11 +23,7 @@ class ChecklistItem {
   }
 
   Map<String, dynamic> toMap() {
-    return {
-      'id': id,
-      'text': text,
-      'is_checked': isChecked,
-    };
+    return {'id': id, 'text': text, 'is_checked': isChecked};
   }
 
   factory ChecklistItem.fromMap(Map<String, dynamic> map) {
@@ -50,7 +43,9 @@ class ChecklistItem {
       final decoded = jsonDecode(jsonString);
       if (decoded is List) {
         return decoded
-            .map((e) => ChecklistItem.fromMap(Map<String, dynamic>.from(e as Map)))
+            .map(
+              (e) => ChecklistItem.fromMap(Map<String, dynamic>.from(e as Map)),
+            )
             .toList();
       }
     } catch (_) {}
@@ -87,7 +82,9 @@ class ChecklistItem {
       } else if (content.startsWith('[ ] ')) {
         checked = false;
         content = content.substring(4).trim();
-      } else if (content.startsWith('- ') || content.startsWith('* ') || content.startsWith('• ')) {
+      } else if (content.startsWith('- ') ||
+          content.startsWith('* ') ||
+          content.startsWith('• ')) {
         content = content.substring(2).trim();
       } else {
         // Strip leading numbering like "1. ", "2) " if present
@@ -97,26 +94,33 @@ class ChecklistItem {
         }
       }
 
-      items.add(ChecklistItem(
-        id: IdGenerator.generateUuidV4(),
-        text: content,
-        isChecked: checked,
-      ));
+      items.add(
+        ChecklistItem(
+          id: IdGenerator.generateUuidV4(),
+          text: content,
+          isChecked: checked,
+        ),
+      );
     }
     return items;
   }
 
   /// Converts a list of checklist items into plain text markdown lines.
   static String toPlainText(List<ChecklistItem> items) {
-    return items.map((i) {
-      final mark = i.isChecked ? '[x]' : '[ ]';
-      return '- $mark ${i.text}';
-    }).join('\n');
+    return items
+        .map((i) {
+          final mark = i.isChecked ? '[x]' : '[ ]';
+          return '- $mark ${i.text}';
+        })
+        .join('\n');
   }
 
   /// Calculates total word count across all checklist items.
   static int calculateWordCount(List<ChecklistItem> items) {
-    final combined = items.map((i) => i.text.trim()).where((t) => t.isNotEmpty).join(' ');
+    final combined = items
+        .map((i) => i.text.trim())
+        .where((t) => t.isNotEmpty)
+        .join(' ');
     if (combined.isEmpty) return 0;
     return combined.split(RegExp(r'\s+')).length;
   }

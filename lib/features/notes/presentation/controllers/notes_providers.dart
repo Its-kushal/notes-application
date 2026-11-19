@@ -1,7 +1,9 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+
 import '../../../../core/crypto/id_generator.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../locked_notes/presentation/controllers/vault_providers.dart';
@@ -300,8 +302,7 @@ class NotesListNotifier extends ChangeNotifier {
   }
 }
 
-final notesListProvider =
-    ChangeNotifierProvider<NotesListNotifier>((ref) {
+final notesListProvider = ChangeNotifierProvider<NotesListNotifier>((ref) {
   final repo = ref.watch(notesRepositoryProvider);
   final initialSettings = ref.read(settingsProvider).settings;
   final notifier = NotesListNotifier(repo, settings: initialSettings);
@@ -371,8 +372,7 @@ class TrashNotifier extends ChangeNotifier {
   }
 }
 
-final trashProvider =
-    ChangeNotifierProvider.autoDispose<TrashNotifier>((ref) {
+final trashProvider = ChangeNotifierProvider.autoDispose<TrashNotifier>((ref) {
   final repo = ref.watch(notesRepositoryProvider);
   return TrashNotifier(repo);
 });
@@ -431,8 +431,9 @@ class ArchiveNotifier extends ChangeNotifier {
   }
 }
 
-final archiveProvider =
-    ChangeNotifierProvider.autoDispose<ArchiveNotifier>((ref) {
+final archiveProvider = ChangeNotifierProvider.autoDispose<ArchiveNotifier>((
+  ref,
+) {
   final repo = ref.watch(notesRepositoryProvider);
   return ArchiveNotifier(repo);
 });
@@ -448,11 +449,7 @@ class NoteEditorNotifier extends ChangeNotifier {
   int _editRevision = 0;
   Timer? _debounceTimer;
 
-  NoteEditorNotifier(
-    this._repository,
-    this._note, {
-    this.getVaultKey,
-  }) {
+  NoteEditorNotifier(this._repository, this._note, {this.getVaultKey}) {
     if (_note.checklistJson != null) {
       _checklistItems = ChecklistItem.parseList(_note.checklistJson);
     }
@@ -584,7 +581,11 @@ class NoteEditorNotifier extends ChangeNotifier {
     final encoded = ChecklistItem.encodeList(_checklistItems);
     final count = ChecklistItem.calculateWordCount(_checklistItems);
     final plainText = mutable.map((i) => i.text).join('\n');
-    _note = _note.copyWith(body: plainText, checklistJson: encoded, wordCount: count);
+    _note = _note.copyWith(
+      body: plainText,
+      checklistJson: encoded,
+      wordCount: count,
+    );
     _isDirty = true;
     _editRevision++;
     notifyListeners();
@@ -604,7 +605,11 @@ class NoteEditorNotifier extends ChangeNotifier {
     final encoded = ChecklistItem.encodeList(_checklistItems);
     final count = ChecklistItem.calculateWordCount(_checklistItems);
     final plainText = mutable.map((i) => i.text).join('\n');
-    _note = _note.copyWith(body: plainText, checklistJson: encoded, wordCount: count);
+    _note = _note.copyWith(
+      body: plainText,
+      checklistJson: encoded,
+      wordCount: count,
+    );
     _isDirty = true;
     _editRevision++;
     notifyListeners();
@@ -620,7 +625,11 @@ class NoteEditorNotifier extends ChangeNotifier {
     final encoded = ChecklistItem.encodeList(_checklistItems);
     final count = ChecklistItem.calculateWordCount(_checklistItems);
     final plainText = mutable.map((i) => i.text).join('\n');
-    _note = _note.copyWith(body: plainText, checklistJson: encoded, wordCount: count);
+    _note = _note.copyWith(
+      body: plainText,
+      checklistJson: encoded,
+      wordCount: count,
+    );
     _isDirty = true;
     _editRevision++;
     notifyListeners();
@@ -672,7 +681,8 @@ class NoteEditorNotifier extends ChangeNotifier {
     final noteBeingSaved = _note;
     final checklistItemsBeingSaved = List<ChecklistItem>.from(_checklistItems);
 
-    final isEmpty = noteBeingSaved.title.trim().isEmpty &&
+    final isEmpty =
+        noteBeingSaved.title.trim().isEmpty &&
         (noteBeingSaved.isChecklistMode
             ? checklistItemsBeingSaved.every((item) => item.text.trim().isEmpty)
             : noteBeingSaved.body.trim().isEmpty);
@@ -752,11 +762,11 @@ class NoteEditorNotifier extends ChangeNotifier {
 
 final noteEditorProvider = ChangeNotifierProvider.autoDispose
     .family<NoteEditorNotifier, Note>((ref, note) {
-  final repo = ref.watch(notesRepositoryProvider);
-  final vaultNotifier = ref.watch(vaultProvider);
-  return NoteEditorNotifier(
-    repo,
-    note,
-    getVaultKey: () => vaultNotifier.vaultKey,
-  );
-});
+      final repo = ref.watch(notesRepositoryProvider);
+      final vaultNotifier = ref.watch(vaultProvider);
+      return NoteEditorNotifier(
+        repo,
+        note,
+        getVaultKey: () => vaultNotifier.vaultKey,
+      );
+    });

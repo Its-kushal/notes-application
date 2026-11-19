@@ -1,22 +1,28 @@
 import 'dart:convert';
 import 'dart:math';
+
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/services.dart';
 import 'package:sqflite_sqlcipher/sqflite.dart';
+
 import '../database/app_database.dart';
 import 'kdf_service.dart';
 import 'recovery_key_service.dart';
 
 class VaultAuthException implements Exception {
   final String message;
-  const VaultAuthException([this.message = 'Incorrect secret. Please try again.']);
+  const VaultAuthException([
+    this.message = 'Incorrect secret. Please try again.',
+  ]);
   @override
   String toString() => message;
 }
 
 class VaultPlatformException implements Exception {
   final String message;
-  const VaultPlatformException([this.message = 'Native cryptographic service error.']);
+  const VaultPlatformException([
+    this.message = 'Native cryptographic service error.',
+  ]);
   @override
   String toString() => message;
 }
@@ -25,7 +31,8 @@ class VaultLockoutException implements Exception {
   final int remainingSeconds;
   const VaultLockoutException(this.remainingSeconds);
   @override
-  String toString() => 'Too many failed attempts. Try again in $remainingSeconds seconds.';
+  String toString() =>
+      'Too many failed attempts. Try again in $remainingSeconds seconds.';
 }
 
 enum CredentialType {
@@ -33,7 +40,9 @@ enum CredentialType {
   pattern;
 
   static CredentialType fromString(String val) {
-    return val.toLowerCase() == 'pattern' ? CredentialType.pattern : CredentialType.pin;
+    return val.toLowerCase() == 'pattern'
+        ? CredentialType.pattern
+        : CredentialType.pin;
   }
 }
 
@@ -79,7 +88,9 @@ class VaultMetadata {
       salt: map['salt'] as Uint8List,
       kdfAlgorithm: map['kdf_algorithm'] as String,
       kdfIterations: map['kdf_iterations'] as int,
-      credentialType: CredentialType.fromString(map['credential_type'] as String? ?? 'pin'),
+      credentialType: CredentialType.fromString(
+        map['credential_type'] as String? ?? 'pin',
+      ),
       wrappedVaultKey: map['wrapped_vault_key'] as Uint8List,
       wrappedVaultKeyIv: map['wrapped_vault_key_iv'] as Uint8List,
       wrappedVaultKeyTag: map['wrapped_vault_key_tag'] as Uint8List,
@@ -131,8 +142,8 @@ class VaultService {
     KdfService? kdfService,
     DateTime Function()? clock,
     this.elapsedRealtimeProvider,
-  })  : _kdfService = kdfService ?? NativeKdfService(),
-        clock = clock ?? DateTime.now;
+  }) : _kdfService = kdfService ?? NativeKdfService(),
+       clock = clock ?? DateTime.now;
 
   Database get _db => _appDatabase.database;
 
@@ -219,41 +230,35 @@ class VaultService {
 
     final now = clock().millisecondsSinceEpoch;
 
-    await _db.insert(
-      'vault_metadata',
-      {
-        'id': 1,
-        'salt': salt,
-        'kdf_algorithm': standardKdfAlgorithm,
-        'kdf_iterations': iterations,
-        'credential_type': credentialType.name,
-        'wrapped_vault_key': Uint8List.fromList(secretBox.cipherText),
-        'wrapped_vault_key_iv': iv,
-        'wrapped_vault_key_tag': Uint8List.fromList(secretBox.mac.bytes),
-        'version': 1,
-        'recovery_salt': recoverySalt,
-        'recovery_wrapped_key': recoveryCiphertext,
-        'recovery_iv': recoveryIv,
-        'recovery_tag': recoveryTag,
-        'recovery_version': recoveryKeyString != null ? 1 : null,
-        'created_at': now,
-        'updated_at': now,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await _db.insert('vault_metadata', {
+      'id': 1,
+      'salt': salt,
+      'kdf_algorithm': standardKdfAlgorithm,
+      'kdf_iterations': iterations,
+      'credential_type': credentialType.name,
+      'wrapped_vault_key': Uint8List.fromList(secretBox.cipherText),
+      'wrapped_vault_key_iv': iv,
+      'wrapped_vault_key_tag': Uint8List.fromList(secretBox.mac.bytes),
+      'version': 1,
+      'recovery_salt': recoverySalt,
+      'recovery_wrapped_key': recoveryCiphertext,
+      'recovery_iv': recoveryIv,
+      'recovery_tag': recoveryTag,
+      'recovery_version': recoveryKeyString != null ? 1 : null,
+      'created_at': now,
+      'updated_at': now,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
 
     _vaultKey = vaultKey;
     if (recoveryKeyString != null) {
       final recoveryBytes = RecoveryKeyService.decodeKey(recoveryKeyString);
-      final backupSubkey = await RecoveryKeyService.deriveBackupSubkey(recoveryBytes);
-      await _db.insert(
-        'app_settings',
-        {
-          'key': 'backup_subkey',
-          'value': base64Encode(backupSubkey),
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
+      final backupSubkey = await RecoveryKeyService.deriveBackupSubkey(
+        recoveryBytes,
       );
+      await _db.insert('app_settings', {
+        'key': 'backup_subkey',
+        'value': base64Encode(backupSubkey),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     }
     await _resetFailedAttempts();
     await _resetFailedRecoveryAttempts();
@@ -279,10 +284,14 @@ class VaultService {
         keyLength: 32,
       );
     } on PlatformException catch (e) {
-      throw VaultPlatformException('Cryptographic service error: ${e.message ?? e.code}');
+      throw VaultPlatformException(
+        'Cryptographic service error: ${e.message ?? e.code}',
+      );
     } catch (e) {
       if (e is StateError) {
-        throw VaultPlatformException('Cryptographic service error: ${e.message}');
+        throw VaultPlatformException(
+          'Cryptographic service error: ${e.message}',
+        );
       }
       rethrow;
     }
@@ -303,7 +312,11 @@ class VaultService {
       await _recordFailedAttempt();
       throw VaultAuthException(authErrorMessage);
     } catch (e) {
-      if (e is VaultLockoutException || e is VaultAuthException || e is VaultPlatformException) rethrow;
+      if (e is VaultLockoutException ||
+          e is VaultAuthException ||
+          e is VaultPlatformException) {
+        rethrow;
+      }
       rethrow;
     }
   }
@@ -327,14 +340,10 @@ class VaultService {
     // A2: Cancel any pending delayed reset and record notice for the vault owner
     final delayedReset = await getDelayedResetStatus();
     if (delayedReset.isRequested && delayedReset.requestedAt != null) {
-      await _db.insert(
-        'app_settings',
-        {
-          'key': 'vault_pending_reset_notice_date',
-          'value': delayedReset.requestedAt!.millisecondsSinceEpoch.toString(),
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await _db.insert('app_settings', {
+        'key': 'vault_pending_reset_notice_date',
+        'value': delayedReset.requestedAt!.millisecondsSinceEpoch.toString(),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
       await cancelDelayedReset();
     }
   }
@@ -392,24 +401,21 @@ class VaultService {
     final now = clock().millisecondsSinceEpoch;
 
     await _db.transaction((txn) async {
-      await txn.update(
-        'vault_metadata',
-        {
-          'salt': newSalt,
-          'kdf_algorithm': standardKdfAlgorithm,
-          'kdf_iterations': iterations,
-          'credential_type': newCredentialType.name,
-          'wrapped_vault_key': Uint8List.fromList(secretBox.cipherText),
-          'wrapped_vault_key_iv': newIv,
-          'wrapped_vault_key_tag': Uint8List.fromList(secretBox.mac.bytes),
-          'updated_at': now,
-        },
-        where: 'id = 1',
-      );
+      await txn.update('vault_metadata', {
+        'salt': newSalt,
+        'kdf_algorithm': standardKdfAlgorithm,
+        'kdf_iterations': iterations,
+        'credential_type': newCredentialType.name,
+        'wrapped_vault_key': Uint8List.fromList(secretBox.cipherText),
+        'wrapped_vault_key_iv': newIv,
+        'wrapped_vault_key_tag': Uint8List.fromList(secretBox.mac.bytes),
+        'updated_at': now,
+      }, where: 'id = 1');
 
       await txn.delete(
         'app_settings',
-        where: "key IN ("
+        where:
+            "key IN ("
             "'vault_failed_attempts', 'vault_next_allowed_time', 'vault_last_attempt_time', 'vault_lockout_elapsed_realtime', 'vault_lockout_recorded_elapsed'"
             ")",
       );
@@ -467,36 +473,31 @@ class VaultService {
       iv: recoveryIv,
     );
 
-    final backupSubkey = await RecoveryKeyService.deriveBackupSubkey(recoveryBytes);
+    final backupSubkey = await RecoveryKeyService.deriveBackupSubkey(
+      recoveryBytes,
+    );
 
     final now = clock().millisecondsSinceEpoch;
 
     await _db.transaction((txn) async {
-      await txn.update(
-        'vault_metadata',
-        {
-          'recovery_salt': recoverySalt,
-          'recovery_wrapped_key': Uint8List.fromList(box.cipherText),
-          'recovery_iv': recoveryIv,
-          'recovery_tag': Uint8List.fromList(box.mac.bytes),
-          'recovery_version': 1,
-          'updated_at': now,
-        },
-        where: 'id = 1',
-      );
+      await txn.update('vault_metadata', {
+        'recovery_salt': recoverySalt,
+        'recovery_wrapped_key': Uint8List.fromList(box.cipherText),
+        'recovery_iv': recoveryIv,
+        'recovery_tag': Uint8List.fromList(box.mac.bytes),
+        'recovery_version': 1,
+        'updated_at': now,
+      }, where: 'id = 1');
 
-      await txn.insert(
-        'app_settings',
-        {
-          'key': 'backup_subkey',
-          'value': base64Encode(backupSubkey),
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await txn.insert('app_settings', {
+        'key': 'backup_subkey',
+        'value': base64Encode(backupSubkey),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
 
       await txn.delete(
         'app_settings',
-        where: "key IN ("
+        where:
+            "key IN ("
             "'vault_recovery_failed_attempts', 'vault_recovery_next_allowed_time', 'vault_recovery_last_attempt_time', 'vault_recovery_lockout_elapsed_realtime', 'vault_recovery_lockout_recorded_elapsed'"
             ")",
       );
@@ -514,7 +515,8 @@ class VaultService {
       where: 'key = ?',
       whereArgs: ['backup_subkey'],
     );
-    return res.isNotEmpty && (res.first['value'] as String?)?.isNotEmpty == true;
+    return res.isNotEmpty &&
+        (res.first['value'] as String?)?.isNotEmpty == true;
   }
 
   /// Verifies an existing paper recovery key against the vault's recovery wrap (Case 2).
@@ -551,7 +553,9 @@ class VaultService {
   }
 
   /// Verifies a paper recovery key against the stored backup subkey using constant-time comparison (Case 4).
-  Future<bool> verifyRecoveryKeyAgainstBackupSubkey(String recoveryKeyString) async {
+  Future<bool> verifyRecoveryKeyAgainstBackupSubkey(
+    String recoveryKeyString,
+  ) async {
     if (!_appDatabase.isReady) return false;
     final recoveryBytes = RecoveryKeyService.decodeKey(recoveryKeyString);
     final derived = await RecoveryKeyService.deriveBackupSubkey(recoveryBytes);
@@ -577,14 +581,10 @@ class VaultService {
     if (subkey.length != 32) {
       throw ArgumentError('Subkey must be 32 bytes');
     }
-    await _db.insert(
-      'app_settings',
-      {
-        'key': 'backup_subkey',
-        'value': base64Encode(subkey),
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await _db.insert('app_settings', {
+      'key': 'backup_subkey',
+      'value': base64Encode(subkey),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   /// Recovers the vault using a paper recovery key (R6).
@@ -600,7 +600,9 @@ class VaultService {
     await checkRecoveryLockout();
 
     // Decode & validate: format or checksum errors throw and do NOT count as attempt (R6)
-    final Uint8List recoveryBytes = RecoveryKeyService.decodeKey(recoveryKeyString);
+    final Uint8List recoveryBytes = RecoveryKeyService.decodeKey(
+      recoveryKeyString,
+    );
 
     final metadata = await getVaultMetadata();
     if (metadata == null ||
@@ -656,25 +658,22 @@ class VaultService {
     final now = clock().millisecondsSinceEpoch;
 
     await _db.transaction((txn) async {
-      await txn.update(
-        'vault_metadata',
-        {
-          'salt': newSalt,
-          'kdf_algorithm': standardKdfAlgorithm,
-          'kdf_iterations': iterations,
-          'credential_type': newCredentialType.name,
-          'wrapped_vault_key': Uint8List.fromList(secretBox.cipherText),
-          'wrapped_vault_key_iv': newIv,
-          'wrapped_vault_key_tag': Uint8List.fromList(secretBox.mac.bytes),
-          'updated_at': now,
-        },
-        where: 'id = 1',
-      );
+      await txn.update('vault_metadata', {
+        'salt': newSalt,
+        'kdf_algorithm': standardKdfAlgorithm,
+        'kdf_iterations': iterations,
+        'credential_type': newCredentialType.name,
+        'wrapped_vault_key': Uint8List.fromList(secretBox.cipherText),
+        'wrapped_vault_key_iv': newIv,
+        'wrapped_vault_key_tag': Uint8List.fromList(secretBox.mac.bytes),
+        'updated_at': now,
+      }, where: 'id = 1');
 
       // Reset both main and recovery attempt counters
       await txn.delete(
         'app_settings',
-        where: "key IN ("
+        where:
+            "key IN ("
             "'vault_failed_attempts', 'vault_next_allowed_time', 'vault_last_attempt_time', 'vault_lockout_elapsed_realtime', 'vault_lockout_recorded_elapsed', "
             "'vault_recovery_failed_attempts', 'vault_recovery_next_allowed_time', 'vault_recovery_last_attempt_time', 'vault_recovery_lockout_elapsed_realtime', 'vault_recovery_lockout_recorded_elapsed'"
             ")",
@@ -686,14 +685,10 @@ class VaultService {
     // A2: Cancel any pending delayed reset and record notice for the vault owner
     final delayedReset = await getDelayedResetStatus();
     if (delayedReset.isRequested && delayedReset.requestedAt != null) {
-      await _db.insert(
-        'app_settings',
-        {
-          'key': 'vault_pending_reset_notice_date',
-          'value': delayedReset.requestedAt!.millisecondsSinceEpoch.toString(),
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await _db.insert('app_settings', {
+        'key': 'vault_pending_reset_notice_date',
+        'value': delayedReset.requestedAt!.millisecondsSinceEpoch.toString(),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
       await cancelDelayedReset();
     }
   }
@@ -706,7 +701,8 @@ class VaultService {
       await txn.delete('vault_metadata', where: 'id = 1');
       await txn.delete(
         'app_settings',
-        where: "key IN ("
+        where:
+            "key IN ("
             "'vault_failed_attempts', 'vault_next_allowed_time', 'vault_last_attempt_time', 'vault_lockout_elapsed_realtime', 'vault_lockout_recorded_elapsed', 'vault_lockout_boot_time', 'vault_auto_lock_timeout', "
             "'vault_recovery_failed_attempts', 'vault_recovery_next_allowed_time', 'vault_recovery_last_attempt_time', 'vault_recovery_lockout_elapsed_realtime', 'vault_recovery_lockout_recorded_elapsed', "
             "'vault_delayed_reset_requested_at', 'vault_delayed_reset_elapsed', 'vault_delayed_reset_last_seen', 'vault_pending_reset_notice_date'"
@@ -779,24 +775,21 @@ class VaultService {
   /// A2: Requests a delayed reset (starts 72-hour countdown).
   Future<void> requestDelayedReset() async {
     final nowWall = clock().millisecondsSinceEpoch;
-    await _db.insert(
-      'app_settings',
-      {'key': 'vault_delayed_reset_requested_at', 'value': nowWall.toString()},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
-    await _db.insert(
-      'app_settings',
-      {'key': 'vault_delayed_reset_last_seen', 'value': nowWall.toString()},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await _db.insert('app_settings', {
+      'key': 'vault_delayed_reset_requested_at',
+      'value': nowWall.toString(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    await _db.insert('app_settings', {
+      'key': 'vault_delayed_reset_last_seen',
+      'value': nowWall.toString(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
     if (elapsedRealtimeProvider != null) {
       try {
         final elapsed = await elapsedRealtimeProvider!();
-        await _db.insert(
-          'app_settings',
-          {'key': 'vault_delayed_reset_elapsed', 'value': elapsed.toString()},
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+        await _db.insert('app_settings', {
+          'key': 'vault_delayed_reset_elapsed',
+          'value': elapsed.toString(),
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
       } catch (_) {}
     }
   }
@@ -840,17 +833,20 @@ class VaultService {
     }
 
     final requestedAtMs = int.tryParse(requestedAtStr) ?? 0;
-    final lastSeenMs = int.tryParse(map['vault_delayed_reset_last_seen'] ?? '') ?? requestedAtMs;
-    final requestedElapsedMs = int.tryParse(map['vault_delayed_reset_elapsed'] ?? '');
+    final lastSeenMs =
+        int.tryParse(map['vault_delayed_reset_last_seen'] ?? '') ??
+        requestedAtMs;
+    final requestedElapsedMs = int.tryParse(
+      map['vault_delayed_reset_elapsed'] ?? '',
+    );
     final nowWallMs = clock().millisecondsSinceEpoch;
 
     // Detect wall-clock rollback
     if (nowWallMs >= lastSeenMs) {
-      await _db.insert(
-        'app_settings',
-        {'key': 'vault_delayed_reset_last_seen', 'value': nowWallMs.toString()},
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await _db.insert('app_settings', {
+        'key': 'vault_delayed_reset_last_seen',
+        'value': nowWallMs.toString(),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     }
 
     const int seventyTwoHoursMs = 72 * 60 * 60 * 1000;
@@ -861,16 +857,24 @@ class VaultService {
       if (currentElapsed >= requestedElapsedMs) {
         // Same boot session: monotonic elapsedRealtime governs progress
         final elapsedDelta = currentElapsed - requestedElapsedMs;
-        final wallDelta = nowWallMs > requestedAtMs ? (nowWallMs - requestedAtMs) : 0;
+        final wallDelta = nowWallMs > requestedAtMs
+            ? (nowWallMs - requestedAtMs)
+            : 0;
         effectivePassedMs = min(wallDelta, elapsedDelta);
       } else {
         // Reboot occurred: fall back to wall-clock with monotonicity protection
-        final effectiveWall = (nowWallMs >= lastSeenMs) ? nowWallMs : lastSeenMs;
-        effectivePassedMs = effectiveWall > requestedAtMs ? (effectiveWall - requestedAtMs) : 0;
+        final effectiveWall = (nowWallMs >= lastSeenMs)
+            ? nowWallMs
+            : lastSeenMs;
+        effectivePassedMs = effectiveWall > requestedAtMs
+            ? (effectiveWall - requestedAtMs)
+            : 0;
       }
     } else {
       final effectiveWall = (nowWallMs >= lastSeenMs) ? nowWallMs : lastSeenMs;
-      effectivePassedMs = effectiveWall > requestedAtMs ? (effectiveWall - requestedAtMs) : 0;
+      effectivePassedMs = effectiveWall > requestedAtMs
+          ? (effectiveWall - requestedAtMs)
+          : 0;
     }
 
     final remainingMs = max(0, seventyTwoHoursMs - effectivePassedMs);
@@ -894,14 +898,19 @@ class VaultService {
       throw StateError('No delayed reset has been requested.');
     }
     if (!status.isReady) {
-      throw StateError('Delayed reset period has not elapsed yet (${status.remainingSeconds}s remaining).');
+      throw StateError(
+        'Delayed reset period has not elapsed yet (${status.remainingSeconds}s remaining).',
+      );
     }
     await resetVault();
   }
 
   /// Notice displayed to owner if a reset was requested while unlocked/recovered (A2).
   Future<DateTime?> getPendingResetNoticeDate() async {
-    final res = await _db.query('app_settings', where: "key = 'vault_pending_reset_notice_date'");
+    final res = await _db.query(
+      'app_settings',
+      where: "key = 'vault_pending_reset_notice_date'",
+    );
     if (res.isEmpty) return null;
     final ms = int.tryParse(res.first['value'] as String);
     if (ms == null) return null;
@@ -909,7 +918,10 @@ class VaultService {
   }
 
   Future<void> clearPendingResetNoticeDate() async {
-    await _db.delete('app_settings', where: "key = 'vault_pending_reset_notice_date'");
+    await _db.delete(
+      'app_settings',
+      where: "key = 'vault_pending_reset_notice_date'",
+    );
   }
 
   /// Compatibility wrapper for authorized vault resets.
@@ -935,17 +947,19 @@ class VaultService {
   // --- Auto-lock Timeout Persistence (D7) ---
 
   Future<String> getAutoLockTimeout() async {
-    final res = await _db.query('app_settings', where: "key = 'vault_auto_lock_timeout'");
+    final res = await _db.query(
+      'app_settings',
+      where: "key = 'vault_auto_lock_timeout'",
+    );
     if (res.isEmpty) return 'background';
     return (res.first['value'] as String?) ?? 'background';
   }
 
   Future<void> setAutoLockTimeout(String timeout) async {
-    await _db.insert(
-      'app_settings',
-      {'key': 'vault_auto_lock_timeout', 'value': timeout},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await _db.insert('app_settings', {
+      'key': 'vault_auto_lock_timeout',
+      'value': timeout,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   // --- Failed Attempts & Lockout Schedule (D5) ---
@@ -979,10 +993,19 @@ class VaultService {
     // 1. Monotonic elapsedRealtime check if provider configured
     if (elapsedRealtimeProvider != null) {
       final elapsed = await elapsedRealtimeProvider!();
-      final res = await _db.query('app_settings', where: "key IN ('vault_lockout_elapsed_realtime', 'vault_lockout_recorded_elapsed')");
-      final map = {for (final r in res) r['key'] as String: r['value'] as String};
-      final lockoutElapsed = int.tryParse(map['vault_lockout_elapsed_realtime'] ?? '');
-      final recordedElapsed = int.tryParse(map['vault_lockout_recorded_elapsed'] ?? '');
+      final res = await _db.query(
+        'app_settings',
+        where: "key IN ('vault_lockout_elapsed_realtime', 'vault_lockout_recorded_elapsed')",
+      );
+      final map = {
+        for (final r in res) r['key'] as String: r['value'] as String,
+      };
+      final lockoutElapsed = int.tryParse(
+        map['vault_lockout_elapsed_realtime'] ?? '',
+      );
+      final recordedElapsed = int.tryParse(
+        map['vault_lockout_recorded_elapsed'] ?? '',
+      );
 
       if (lockoutElapsed != null && recordedElapsed != null) {
         // As long as elapsed >= recordedElapsed, device has NOT rebooted
@@ -997,8 +1020,13 @@ class VaultService {
     }
 
     // 2. Clock rollback detection: check if now < last recorded attempt time
-    final res = await _db.query('app_settings', where: "key = 'vault_last_attempt_time'");
-    final lastTime = res.isNotEmpty ? (int.tryParse(res.first['value'] as String) ?? 0) : 0;
+    final res = await _db.query(
+      'app_settings',
+      where: "key = 'vault_last_attempt_time'",
+    );
+    final lastTime = res.isNotEmpty
+        ? (int.tryParse(res.first['value'] as String) ?? 0)
+        : 0;
     if (lastTime > 0 && now < lastTime) {
       final failures = await getFailedAttempts();
       final delaySeconds = getDelayForFailedAttempts(failures);
@@ -1013,20 +1041,28 @@ class VaultService {
       final failures = await getFailedAttempts();
       final delaySeconds = getDelayForFailedAttempts(failures);
       final remaining = ((nextAllowed - now) / 1000).ceil();
-      return (delaySeconds > 0 && remaining > delaySeconds) ? delaySeconds : remaining;
+      return (delaySeconds > 0 && remaining > delaySeconds)
+          ? delaySeconds
+          : remaining;
     }
 
     return 0;
   }
 
   Future<int> getFailedAttempts() async {
-    final res = await _db.query('app_settings', where: "key = 'vault_failed_attempts'");
+    final res = await _db.query(
+      'app_settings',
+      where: "key = 'vault_failed_attempts'",
+    );
     if (res.isEmpty) return 0;
     return int.tryParse(res.first['value'] as String) ?? 0;
   }
 
   Future<int> _getNextAllowedTime() async {
-    final res = await _db.query('app_settings', where: "key = 'vault_next_allowed_time'");
+    final res = await _db.query(
+      'app_settings',
+      where: "key = 'vault_next_allowed_time'",
+    );
     if (res.isEmpty) return 0;
     return int.tryParse(res.first['value'] as String) ?? 0;
   }
@@ -1037,38 +1073,33 @@ class VaultService {
     final now = clock().millisecondsSinceEpoch;
     final nextAllowed = now + (delaySeconds * 1000);
 
-    await _db.insert(
-      'app_settings',
-      {'key': 'vault_failed_attempts', 'value': currentFailures.toString()},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await _db.insert('app_settings', {
+      'key': 'vault_failed_attempts',
+      'value': currentFailures.toString(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
 
-    await _db.insert(
-      'app_settings',
-      {'key': 'vault_next_allowed_time', 'value': nextAllowed.toString()},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await _db.insert('app_settings', {
+      'key': 'vault_next_allowed_time',
+      'value': nextAllowed.toString(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
 
-    await _db.insert(
-      'app_settings',
-      {'key': 'vault_last_attempt_time', 'value': now.toString()},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await _db.insert('app_settings', {
+      'key': 'vault_last_attempt_time',
+      'value': now.toString(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
 
     if (elapsedRealtimeProvider != null) {
       final elapsed = await elapsedRealtimeProvider!();
       final lockoutElapsed = elapsed + (delaySeconds * 1000);
 
-      await _db.insert(
-        'app_settings',
-        {'key': 'vault_lockout_elapsed_realtime', 'value': lockoutElapsed.toString()},
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
-      await _db.insert(
-        'app_settings',
-        {'key': 'vault_lockout_recorded_elapsed', 'value': elapsed.toString()},
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await _db.insert('app_settings', {
+        'key': 'vault_lockout_elapsed_realtime',
+        'value': lockoutElapsed.toString(),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      await _db.insert('app_settings', {
+        'key': 'vault_lockout_recorded_elapsed',
+        'value': elapsed.toString(),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     }
   }
 
@@ -1094,10 +1125,19 @@ class VaultService {
     // 1. Monotonic elapsedRealtime check if provider configured
     if (elapsedRealtimeProvider != null) {
       final elapsed = await elapsedRealtimeProvider!();
-      final res = await _db.query('app_settings', where: "key IN ('vault_recovery_lockout_elapsed_realtime', 'vault_recovery_lockout_recorded_elapsed')");
-      final map = {for (final r in res) r['key'] as String: r['value'] as String};
-      final lockoutElapsed = int.tryParse(map['vault_recovery_lockout_elapsed_realtime'] ?? '');
-      final recordedElapsed = int.tryParse(map['vault_recovery_lockout_recorded_elapsed'] ?? '');
+      final res = await _db.query(
+        'app_settings',
+        where: "key IN ('vault_recovery_lockout_elapsed_realtime', 'vault_recovery_lockout_recorded_elapsed')",
+      );
+      final map = {
+        for (final r in res) r['key'] as String: r['value'] as String,
+      };
+      final lockoutElapsed = int.tryParse(
+        map['vault_recovery_lockout_elapsed_realtime'] ?? '',
+      );
+      final recordedElapsed = int.tryParse(
+        map['vault_recovery_lockout_recorded_elapsed'] ?? '',
+      );
 
       if (lockoutElapsed != null && recordedElapsed != null) {
         if (elapsed >= recordedElapsed) {
@@ -1111,8 +1151,13 @@ class VaultService {
     }
 
     // 2. Clock rollback detection
-    final res = await _db.query('app_settings', where: "key = 'vault_recovery_last_attempt_time'");
-    final lastTime = res.isNotEmpty ? (int.tryParse(res.first['value'] as String) ?? 0) : 0;
+    final res = await _db.query(
+      'app_settings',
+      where: "key = 'vault_recovery_last_attempt_time'",
+    );
+    final lastTime = res.isNotEmpty
+        ? (int.tryParse(res.first['value'] as String) ?? 0)
+        : 0;
     if (lastTime > 0 && now < lastTime) {
       final failures = await getRecoveryFailedAttempts();
       final delaySeconds = getDelayForFailedAttempts(failures);
@@ -1122,20 +1167,30 @@ class VaultService {
     }
 
     // 3. Wall-clock next allowed check
-    final nextAllowedRes = await _db.query('app_settings', where: "key = 'vault_recovery_next_allowed_time'");
-    final nextAllowed = nextAllowedRes.isNotEmpty ? (int.tryParse(nextAllowedRes.first['value'] as String) ?? 0) : 0;
+    final nextAllowedRes = await _db.query(
+      'app_settings',
+      where: "key = 'vault_recovery_next_allowed_time'",
+    );
+    final nextAllowed = nextAllowedRes.isNotEmpty
+        ? (int.tryParse(nextAllowedRes.first['value'] as String) ?? 0)
+        : 0;
     if (nextAllowed > now) {
       final failures = await getRecoveryFailedAttempts();
       final delaySeconds = getDelayForFailedAttempts(failures);
       final remaining = ((nextAllowed - now) / 1000).ceil();
-      return (delaySeconds > 0 && remaining > delaySeconds) ? delaySeconds : remaining;
+      return (delaySeconds > 0 && remaining > delaySeconds)
+          ? delaySeconds
+          : remaining;
     }
 
     return 0;
   }
 
   Future<int> getRecoveryFailedAttempts() async {
-    final res = await _db.query('app_settings', where: "key = 'vault_recovery_failed_attempts'");
+    final res = await _db.query(
+      'app_settings',
+      where: "key = 'vault_recovery_failed_attempts'",
+    );
     if (res.isEmpty) return 0;
     return int.tryParse(res.first['value'] as String) ?? 0;
   }
@@ -1146,38 +1201,33 @@ class VaultService {
     final now = clock().millisecondsSinceEpoch;
     final nextAllowed = now + (delaySeconds * 1000);
 
-    await _db.insert(
-      'app_settings',
-      {'key': 'vault_recovery_failed_attempts', 'value': currentFailures.toString()},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await _db.insert('app_settings', {
+      'key': 'vault_recovery_failed_attempts',
+      'value': currentFailures.toString(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
 
-    await _db.insert(
-      'app_settings',
-      {'key': 'vault_recovery_next_allowed_time', 'value': nextAllowed.toString()},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await _db.insert('app_settings', {
+      'key': 'vault_recovery_next_allowed_time',
+      'value': nextAllowed.toString(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
 
-    await _db.insert(
-      'app_settings',
-      {'key': 'vault_recovery_last_attempt_time', 'value': now.toString()},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await _db.insert('app_settings', {
+      'key': 'vault_recovery_last_attempt_time',
+      'value': now.toString(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
 
     if (elapsedRealtimeProvider != null) {
       final elapsed = await elapsedRealtimeProvider!();
       final lockoutElapsed = elapsed + (delaySeconds * 1000);
 
-      await _db.insert(
-        'app_settings',
-        {'key': 'vault_recovery_lockout_elapsed_realtime', 'value': lockoutElapsed.toString()},
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
-      await _db.insert(
-        'app_settings',
-        {'key': 'vault_recovery_lockout_recorded_elapsed', 'value': elapsed.toString()},
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await _db.insert('app_settings', {
+        'key': 'vault_recovery_lockout_elapsed_realtime',
+        'value': lockoutElapsed.toString(),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      await _db.insert('app_settings', {
+        'key': 'vault_recovery_lockout_recorded_elapsed',
+        'value': elapsed.toString(),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     }
   }
 

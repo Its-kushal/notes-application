@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leaflock/core/theme/theme_cache_service.dart';
@@ -37,12 +38,15 @@ void main() {
       expect(loaded, ThemeMode.dark);
     });
 
-    test('gracefully falls back to system theme on corrupted cache file', () async {
-      final cacheFile = File('${tempDir.path}/theme_mode_cache.txt');
-      await cacheFile.writeAsString('corrupted_content');
+    test(
+      'gracefully falls back to system theme on corrupted cache file',
+      () async {
+        final cacheFile = File('${tempDir.path}/theme_mode_cache.txt');
+        await cacheFile.writeAsString('corrupted_content');
 
-      final loaded = await ThemeCacheService.loadCachedTheme();
-      expect(loaded, ThemeMode.system);
-    });
+        final loaded = await ThemeCacheService.loadCachedTheme();
+        expect(loaded, ThemeMode.system);
+      },
+    );
   });
 }

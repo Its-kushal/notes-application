@@ -80,7 +80,9 @@ void main() {
       expect(items[2].text, 'Task C');
 
       // Check item
-      items = items.map((i) => i.id == '2' ? i.copyWith(isChecked: true) : i).toList();
+      items = items
+          .map((i) => i.id == '2' ? i.copyWith(isChecked: true) : i)
+          .toList();
       expect(items.firstWhere((i) => i.id == '2').isChecked, isTrue);
 
       // Reorder (move index 0 to index 2)
@@ -98,8 +100,16 @@ void main() {
 
     test('Word and character count includes checklist text', () {
       final items = [
-        const ChecklistItem(id: '1', text: 'Buy fresh apples', isChecked: false), // 3 words, 16 chars
-        const ChecklistItem(id: '2', text: 'Call doctor', isChecked: true), // 2 words, 11 chars
+        const ChecklistItem(
+          id: '1',
+          text: 'Buy fresh apples',
+          isChecked: false,
+        ), // 3 words, 16 chars
+        const ChecklistItem(
+          id: '2',
+          text: 'Call doctor',
+          isChecked: true,
+        ), // 2 words, 11 chars
       ];
 
       final wordCount = ChecklistItem.calculateWordCount(items);

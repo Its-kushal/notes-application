@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_info.dart';
 import '../../../../core/theme/spacing.dart';
+
 import 'package:leaflock/l10n/l10n_extension.dart';
 
 class AboutScreen extends StatelessWidget {
@@ -14,9 +16,7 @@ class AboutScreen extends StatelessWidget {
     final l10n = contextL10n(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.about),
-      ),
+      appBar: AppBar(title: Text(l10n.about)),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.xl,
@@ -105,9 +105,7 @@ class AboutScreen extends StatelessWidget {
                     AppSpacing.vGapSm,
                     Text(
                       l10n.nothingLeavesYourDeviceBody,
-                      style: textTheme.bodyMedium?.copyWith(
-                        height: 1.5,
-                      ),
+                      style: textTheme.bodyMedium?.copyWith(height: 1.5),
                     ),
                   ],
                 ),
@@ -176,10 +174,7 @@ class AboutScreen extends StatelessWidget {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: AppSpacing.borderRadiusMd,
-        side: BorderSide(
-          color: theme.colorScheme.outlineVariant,
-          width: 1.0,
-        ),
+        side: BorderSide(color: theme.colorScheme.outlineVariant, width: 1.0),
       ),
       child: Padding(
         padding: AppSpacing.paddingLg,

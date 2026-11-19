@@ -1,18 +1,19 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/crypto/recovery_key_service.dart';
 import '../../../../core/crypto/security_window_service.dart';
 import '../../../../core/crypto/vault_service.dart';
 import '../../../../core/theme/spacing.dart';
+
 import 'package:leaflock/l10n/l10n_extension.dart';
+
 import '../controllers/vault_providers.dart';
 
-enum ResetAuthMethod {
-  secret,
-  recoveryKey,
-}
+enum ResetAuthMethod { secret, recoveryKey }
 
 class ResetVaultDialog extends ConsumerStatefulWidget {
   const ResetVaultDialog({super.key});
@@ -34,7 +35,8 @@ class _ResetVaultDialogState extends ConsumerState<ResetVaultDialog> {
   ResetAuthMethod _authMethod = ResetAuthMethod.secret;
   final TextEditingController _secretController = TextEditingController();
   final TextEditingController _recoveryKeyController = TextEditingController();
-  final TextEditingController _deleteConfirmController = TextEditingController();
+  final TextEditingController _deleteConfirmController =
+      TextEditingController();
 
   String? _errorMessage;
   bool _isResetting = false;
@@ -162,7 +164,9 @@ class _ResetVaultDialogState extends ConsumerState<ResetVaultDialog> {
     });
 
     try {
-      await ref.read(vaultProvider).completeDelayedReset(confirmationText: deleteText);
+      await ref
+          .read(vaultProvider)
+          .completeDelayedReset(confirmationText: deleteText);
       if (mounted) {
         Navigator.of(context).pop(true);
       }
@@ -181,9 +185,8 @@ class _ResetVaultDialogState extends ConsumerState<ResetVaultDialog> {
       builder: (ctx) => AlertDialog(
         title: Text(
           l10n.requestDelayedReset,
-          style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
+          style: Theme.of(ctx).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.bold),
         ),
         content: Text(
           l10n.vaultResetRequestedOn('72h'),
@@ -272,8 +275,10 @@ class _ResetVaultDialogState extends ConsumerState<ResetVaultDialog> {
         ? _secretController.text.isNotEmpty
         : _recoveryKeyController.text.trim().isNotEmpty;
 
-    final isImmediateButtonEnabled = !_isResetting && !isLockedOut && isDeleteTyped && hasAuthInput;
-    final isDelayedCompleteEnabled = !_isResetting && isDelayedReady && isDeleteTyped;
+    final isImmediateButtonEnabled =
+        !_isResetting && !isLockedOut && isDeleteTyped && hasAuthInput;
+    final isDelayedCompleteEnabled =
+        !_isResetting && isDelayedReady && isDeleteTyped;
 
     return AlertDialog(
       shape: const RoundedRectangleBorder(
@@ -281,7 +286,11 @@ class _ResetVaultDialogState extends ConsumerState<ResetVaultDialog> {
       ),
       title: Row(
         children: [
-          const Icon(Icons.warning_amber_rounded, color: AppColors.error, size: 28),
+          const Icon(
+            Icons.warning_amber_rounded,
+            color: AppColors.error,
+            size: 28,
+          ),
           AppSpacing.hGapSm,
           Expanded(
             child: Text(
@@ -298,10 +307,7 @@ class _ResetVaultDialogState extends ConsumerState<ResetVaultDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l10n.resetWarningMessage,
-              style: textTheme.bodyMedium,
-            ),
+            Text(l10n.resetWarningMessage, style: textTheme.bodyMedium),
             AppSpacing.vGapMd,
 
             // If a delayed reset is currently requested
@@ -326,12 +332,17 @@ class _ResetVaultDialogState extends ConsumerState<ResetVaultDialog> {
                           ? l10n.vaultResetReadyToComplete
                           : l10n.vaultResetRequestedOn(
                               vaultState.delayedResetRequestedAt != null
-                                  ? vaultState.delayedResetRequestedAt!.toLocal().toString().split('.')[0]
+                                  ? vaultState.delayedResetRequestedAt!
+                                        .toLocal()
+                                        .toString()
+                                        .split('.')[0]
                                   : '',
                             ),
                       style: textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: isDelayedReady ? AppColors.error : AppColors.warning,
+                        color: isDelayedReady
+                            ? AppColors.error
+                            : AppColors.warning,
                       ),
                     ),
                     if (!isDelayedReady) ...[
@@ -345,7 +356,9 @@ class _ResetVaultDialogState extends ConsumerState<ResetVaultDialog> {
                     ],
                     AppSpacing.vGapXs,
                     TextButton(
-                      onPressed: _isResetting ? null : _handleCancelDelayedReset,
+                      onPressed: _isResetting
+                          ? null
+                          : _handleCancelDelayedReset,
                       style: TextButton.styleFrom(padding: EdgeInsets.zero),
                       child: Text(l10n.cancelPendingReset),
                     ),
@@ -356,7 +369,9 @@ class _ResetVaultDialogState extends ConsumerState<ResetVaultDialog> {
               if (isDelayedReady) ...[
                 Text(
                   l10n.deleteConfirmationPrompt,
-                  style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                  style: textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 AppSpacing.vGapXs,
                 TextField(
@@ -377,7 +392,9 @@ class _ResetVaultDialogState extends ConsumerState<ResetVaultDialog> {
             if (!isDelayedReady) ...[
               Text(
                 l10n.proveCurrentSecretOrRecoveryKey,
-                style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                style: textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               AppSpacing.vGapXs,
 
@@ -414,7 +431,8 @@ class _ResetVaultDialogState extends ConsumerState<ResetVaultDialog> {
                   obscureText: true,
                   enableIMEPersonalizedLearning: false,
                   decoration: InputDecoration(
-                    labelText: vaultState.credentialType == CredentialType.pattern
+                    labelText:
+                        vaultState.credentialType == CredentialType.pattern
                         ? l10n.currentPatternPrompt
                         : l10n.currentPinPrompt,
                     border: const OutlineInputBorder(),
@@ -443,7 +461,9 @@ class _ResetVaultDialogState extends ConsumerState<ResetVaultDialog> {
               AppSpacing.vGapSm,
               Text(
                 l10n.deleteConfirmationPrompt,
-                style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                style: textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               AppSpacing.vGapXs,
               TextField(
@@ -475,12 +495,16 @@ class _ResetVaultDialogState extends ConsumerState<ResetVaultDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: _isResetting ? null : () => Navigator.of(context).pop(false),
+          onPressed: _isResetting
+              ? null
+              : () => Navigator.of(context).pop(false),
           child: Text(l10n.cancel),
         ),
         if (isDelayedReady)
           ElevatedButton(
-            onPressed: isDelayedCompleteEnabled ? _handleCompleteDelayedReset : null,
+            onPressed: isDelayedCompleteEnabled
+                ? _handleCompleteDelayedReset
+                : null,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.error,
               foregroundColor: AppColors.white,
@@ -491,7 +515,9 @@ class _ResetVaultDialogState extends ConsumerState<ResetVaultDialog> {
                     height: 16,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(AppColors.white),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        AppColors.white,
+                      ),
                     ),
                   )
                 : Text(l10n.completeResetNow),
@@ -509,7 +535,9 @@ class _ResetVaultDialogState extends ConsumerState<ResetVaultDialog> {
                     height: 16,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(AppColors.white),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        AppColors.white,
+                      ),
                     ),
                   )
                 : Text(l10n.deleteEverything),

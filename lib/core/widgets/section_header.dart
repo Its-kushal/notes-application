@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/spacing.dart';
 
 /// Clean, accessible section header styled using typography and AppSpacing.

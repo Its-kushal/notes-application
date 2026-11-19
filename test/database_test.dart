@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:leaflock/core/database/app_database.dart';
@@ -30,7 +31,10 @@ void main() {
     });
 
     test('Insert, read, update, and active notes query', () async {
-      final note1 = Note.create(title: 'Grocery List', body: 'Milk, Eggs, Bread');
+      final note1 = Note.create(
+        title: 'Grocery List',
+        body: 'Milk, Eggs, Bread',
+      );
       await repository.insertNote(note1);
 
       final fetched = await repository.getNoteById(note1.id);
@@ -186,41 +190,47 @@ void main() {
       expect(locked.body, '');
     });
 
-    test('Foreign Keys: ON DELETE SET NULL triggers when folder is deleted', () async {
-      final db = appDb.database;
+    test(
+      'Foreign Keys: ON DELETE SET NULL triggers when folder is deleted',
+      () async {
+        final db = appDb.database;
 
-      // Create folder
-      await db.insert('folders', {
-        'id': 'folder-work',
-        'name': 'Work Projects',
-        'color': 0xFF0D9488,
-        'created_at': 1000,
-        'updated_at': 1000,
-      });
+        // Create folder
+        await db.insert('folders', {
+          'id': 'folder-work',
+          'name': 'Work Projects',
+          'color': 0xFF0D9488,
+          'created_at': 1000,
+          'updated_at': 1000,
+        });
 
-      // Create note in folder
-      final noteInFolder = Note.create(
-        title: 'Project Roadmap',
-        body: 'Q4 deliverables',
-        folderId: 'folder-work',
-      );
-      await repository.insertNote(noteInFolder);
+        // Create note in folder
+        final noteInFolder = Note.create(
+          title: 'Project Roadmap',
+          body: 'Q4 deliverables',
+          folderId: 'folder-work',
+        );
+        await repository.insertNote(noteInFolder);
 
-      final fetchedBefore = await repository.getNoteById(noteInFolder.id);
-      expect(fetchedBefore!.folderId, 'folder-work');
+        final fetchedBefore = await repository.getNoteById(noteInFolder.id);
+        expect(fetchedBefore!.folderId, 'folder-work');
 
-      // Delete the folder
-      await db.delete('folders', where: 'id = ?', whereArgs: ['folder-work']);
+        // Delete the folder
+        await db.delete('folders', where: 'id = ?', whereArgs: ['folder-work']);
 
-      // Note still exists, but folder_id was cleanly set to NULL
-      final fetchedAfter = await repository.getNoteById(noteInFolder.id);
-      expect(fetchedAfter, isNotNull);
-      expect(fetchedAfter!.folderId, isNull);
-    });
+        // Note still exists, but folder_id was cleanly set to NULL
+        final fetchedAfter = await repository.getNoteById(noteInFolder.id);
+        expect(fetchedAfter, isNotNull);
+        expect(fetchedAfter!.folderId, isNull);
+      },
+    );
 
     test('Search LIKE Scan: ASCII case-insensitivity vs Non-Latin case-sensitivity', () async {
       // Insert ASCII note
-      final asciiNote = Note.create(title: 'Weekly Standup Meeting', body: 'Discuss architecture');
+      final asciiNote = Note.create(
+        title: 'Weekly Standup Meeting',
+        body: 'Discuss architecture',
+      );
       await repository.insertNote(asciiNote);
 
       // ASCII search is case-insensitive
@@ -230,7 +240,10 @@ void main() {
       expect(upperSearch.length, 1);
 
       // Insert Non-Latin Cyrillic note: 'Заметка' (Uppercase 3)
-      final cyrillicNote = Note.create(title: 'Заметка по проекту', body: 'Конфиденциальная информация');
+      final cyrillicNote = Note.create(
+        title: 'Заметка по проекту',
+        body: 'Конфиденциальная информация',
+      );
       await repository.insertNote(cyrillicNote);
 
       // Exact case matches
@@ -239,13 +252,23 @@ void main() {
 
       // SQLite standard LIKE is case-sensitive for non-ASCII characters
       final lowerCyrillic = await repository.searchNotes('заметка');
-      expect(lowerCyrillic.isEmpty, isTrue, reason: 'SQLite LIKE is case-sensitive for non-Latin characters');
+      expect(
+        lowerCyrillic.isEmpty,
+        isTrue,
+        reason: 'SQLite LIKE is case-sensitive for non-Latin characters',
+      );
     });
 
     test('M1 Fix 1: Search escapes % and _ in LIKE pattern and excludes archived notes by default', () async {
       // 1. Test % escaping
-      final percentNote = Note.create(title: 'Get 50% discount now', body: 'Coupon code inside');
-      final nonPercentNote = Note.create(title: 'Get 500 discount now', body: 'Coupon code inside');
+      final percentNote = Note.create(
+        title: 'Get 50% discount now',
+        body: 'Coupon code inside',
+      );
+      final nonPercentNote = Note.create(
+        title: 'Get 500 discount now',
+        body: 'Coupon code inside',
+      );
       await repository.insertNote(percentNote);
       await repository.insertNote(nonPercentNote);
 
@@ -254,8 +277,14 @@ void main() {
       expect(percentSearch.first.id, percentNote.id);
 
       // 2. Test _ escaping
-      final underscoreNote = Note.create(title: 'file_v1.dart', body: 'Source file');
-      final nonUnderscoreNote = Note.create(title: 'fileXv1.dart', body: 'Source file');
+      final underscoreNote = Note.create(
+        title: 'file_v1.dart',
+        body: 'Source file',
+      );
+      final nonUnderscoreNote = Note.create(
+        title: 'fileXv1.dart',
+        body: 'Source file',
+      );
       await repository.insertNote(underscoreNote);
       await repository.insertNote(nonUnderscoreNote);
 
@@ -272,29 +301,39 @@ void main() {
       await repository.insertNote(archivedNote);
 
       // Search default: excludes archived
-      final searchWithoutArchived = await repository.searchNotes('Confidential');
+      final searchWithoutArchived = await repository.searchNotes(
+        'Confidential',
+      );
       expect(searchWithoutArchived.isEmpty, isTrue);
 
       // Search with includeArchived: true: returns archived note
-      final searchWithArchived = await repository.searchNotes('Confidential', includeArchived: true);
+      final searchWithArchived = await repository.searchNotes(
+        'Confidential',
+        includeArchived: true,
+      );
       expect(searchWithArchived.length, 1);
       expect(searchWithArchived.first.id, archivedNote.id);
     });
 
-    test('M1 Fix 3: Database migration steps use the transaction object (txn)', () async {
-      final db = appDb.database;
+    test(
+      'M1 Fix 3: Database migration steps use the transaction object (txn)',
+      () async {
+        final db = appDb.database;
 
-      await db.transaction((txn) async {
-        // Verify txn DatabaseExecutor executes commands within transaction
-        await AppDatabase.migrateVersion(txn, 1);
-        await txn.execute('CREATE TABLE IF NOT EXISTS _test_migration (id INTEGER PRIMARY KEY);');
-        await txn.insert('_test_migration', {'id': 42});
-      });
+        await db.transaction((txn) async {
+          // Verify txn DatabaseExecutor executes commands within transaction
+          await AppDatabase.migrateVersion(txn, 1);
+          await txn.execute(
+            'CREATE TABLE IF NOT EXISTS _test_migration (id INTEGER PRIMARY KEY);',
+          );
+          await txn.insert('_test_migration', {'id': 42});
+        });
 
-      final result = await db.query('_test_migration');
-      expect(result.length, 1);
-      expect(result.first['id'], 42);
-    });
+        final result = await db.query('_test_migration');
+        expect(result.length, 1);
+        expect(result.first['id'], 42);
+      },
+    );
 
     test('M2: Folder management and notes filtering', () async {
       final folder1 = await repository.createFolder('Work');
@@ -303,8 +342,16 @@ void main() {
       expect((await repository.getFolders()).length, 2);
 
       // Create note in folder1
-      final note1 = Note.create(title: 'Work Task', body: 'Deliverable 1', folderId: folder1.id);
-      final note2 = Note.create(title: 'Gym Routine', body: 'Leg day', folderId: folder2.id);
+      final note1 = Note.create(
+        title: 'Work Task',
+        body: 'Deliverable 1',
+        folderId: folder1.id,
+      );
+      final note2 = Note.create(
+        title: 'Gym Routine',
+        body: 'Leg day',
+        folderId: folder2.id,
+      );
       final noteNoFolder = Note.create(title: 'Random thought', body: 'Idea');
 
       await repository.insertNote(note1);
@@ -323,7 +370,10 @@ void main() {
       // Rename folder
       await repository.renameFolder(folder1.id, 'Work & Career');
       final renamedFolders = await repository.getFolders();
-      expect(renamedFolders.firstWhere((f) => f.id == folder1.id).name, 'Work & Career');
+      expect(
+        renamedFolders.firstWhere((f) => f.id == folder1.id).name,
+        'Work & Career',
+      );
 
       // Delete folder - note moves to "No folder"
       await repository.deleteFolder(folder1.id);
@@ -331,30 +381,37 @@ void main() {
       expect(noteAfterDelete!.folderId, isNull);
     });
 
-    test('M2: Trash screen retention purge (default 30 days) and empty trash', () async {
-      final now = DateTime.now().millisecondsSinceEpoch;
-      final fortyDaysAgo = now - (40 * 24 * 60 * 60 * 1000);
-      final tenDaysAgo = now - (10 * 24 * 60 * 60 * 1000);
+    test(
+      'M2: Trash screen retention purge (default 30 days) and empty trash',
+      () async {
+        final now = DateTime.now().millisecondsSinceEpoch;
+        final fortyDaysAgo = now - (40 * 24 * 60 * 60 * 1000);
+        final tenDaysAgo = now - (10 * 24 * 60 * 60 * 1000);
 
-      // Expired note (40 days old in trash)
-      final expired = Note.create(title: 'Old Trashed').copyWith(trashedAt: fortyDaysAgo);
-      // Recent note in trash (10 days old)
-      final recent = Note.create(title: 'Recent Trashed').copyWith(trashedAt: tenDaysAgo);
+        // Expired note (40 days old in trash)
+        final expired = Note.create(title: 'Old Trashed')
+            .copyWith(trashedAt: fortyDaysAgo);
+        // Recent note in trash (10 days old)
+        final recent = Note.create(title: 'Recent Trashed')
+            .copyWith(trashedAt: tenDaysAgo);
 
-      await repository.insertNote(expired);
-      await repository.insertNote(recent);
+        await repository.insertNote(expired);
+        await repository.insertNote(recent);
 
-      // Purge 30 days retention
-      final purgedCount = await repository.purgeExpiredTrash(retentionDays: 30);
-      expect(purgedCount, 1);
+        // Purge 30 days retention
+        final purgedCount = await repository.purgeExpiredTrash(
+          retentionDays: 30,
+        );
+        expect(purgedCount, 1);
 
-      expect(await repository.getNoteById(expired.id), isNull);
-      expect(await repository.getNoteById(recent.id), isNotNull);
+        expect(await repository.getNoteById(expired.id), isNull);
+        expect(await repository.getNoteById(recent.id), isNotNull);
 
-      // Empty trash deletes all remaining
-      await repository.emptyTrash();
-      expect((await repository.getTrashedNotes()).isEmpty, isTrue);
-    });
+        // Empty trash deletes all remaining
+        await repository.emptyTrash();
+        expect((await repository.getTrashedNotes()).isEmpty, isTrue);
+      },
+    );
 
     test('P2: Locked note isolation: never appears in active/search/archive/trash queries, immune to bulk actions, empty trash, and retention purge', () async {
       final db = appDb.database;
@@ -365,7 +422,11 @@ void main() {
       final folder = await repository.createFolder('Private Work');
 
       // Insert valid unlocked note
-      final unlockedNote = Note.create(title: 'Unlocked Note', body: 'Normal text', folderId: folder.id);
+      final unlockedNote = Note.create(
+        title: 'Unlocked Note',
+        body: 'Normal text',
+        folderId: folder.id,
+      );
       await repository.insertNote(unlockedNote);
 
       // Insert valid locked note per CHECK constraint
@@ -381,7 +442,8 @@ void main() {
         'is_pinned': 0,
         'is_archived': 0,
         'is_locked': 1,
-        'trashed_at': fiftyDaysAgo, // Even if it has an old trashed_at timestamp
+        'trashed_at':
+            fiftyDaysAgo, // Even if it has an old trashed_at timestamp
         'encrypted_payload': Uint8List.fromList([1, 2, 3, 4, 5]),
         'payload_iv': Uint8List.fromList([10, 11, 12]),
         'payload_tag': Uint8List.fromList([20, 21, 22]),
@@ -418,43 +480,99 @@ void main() {
       // 5. Bulk actions must NEVER touch locked rows:
       // 5a. Bulk pin
       await repository.setPinnedMultiple([lockedNoteId, unlockedNote.id], true);
-      var rawLocked = (await db.query('notes', where: 'id = ?', whereArgs: [lockedNoteId])).first;
-      expect(rawLocked['is_pinned'], 0, reason: 'Bulk pin must not touch locked row');
+      var rawLocked = (await db.query(
+        'notes',
+        where: 'id = ?',
+        whereArgs: [lockedNoteId],
+      )).first;
+      expect(
+        rawLocked['is_pinned'],
+        0,
+        reason: 'Bulk pin must not touch locked row',
+      );
 
       // 5b. Bulk move to folder
       await repository.moveNotesToFolder([lockedNoteId, unlockedNote.id], null);
-      rawLocked = (await db.query('notes', where: 'id = ?', whereArgs: [lockedNoteId])).first;
-      expect(rawLocked['folder_id'], folder.id, reason: 'Bulk move must not touch locked row');
+      rawLocked = (await db.query(
+        'notes',
+        where: 'id = ?',
+        whereArgs: [lockedNoteId],
+      )).first;
+      expect(
+        rawLocked['folder_id'],
+        folder.id,
+        reason: 'Bulk move must not touch locked row',
+      );
 
       // 5c. Bulk archive
       await repository.archiveNotes([lockedNoteId, unlockedNote.id]);
-      rawLocked = (await db.query('notes', where: 'id = ?', whereArgs: [lockedNoteId])).first;
-      expect(rawLocked['is_archived'], 0, reason: 'Bulk archive must not touch locked row');
+      rawLocked = (await db.query(
+        'notes',
+        where: 'id = ?',
+        whereArgs: [lockedNoteId],
+      )).first;
+      expect(
+        rawLocked['is_archived'],
+        0,
+        reason: 'Bulk archive must not touch locked row',
+      );
 
       // 5d. Bulk trash
       await repository.trashNotes([lockedNoteId]);
-      rawLocked = (await db.query('notes', where: 'id = ?', whereArgs: [lockedNoteId])).first;
-      expect(rawLocked['trashed_at'], fiftyDaysAgo, reason: 'Bulk trash must not update locked row');
+      rawLocked = (await db.query(
+        'notes',
+        where: 'id = ?',
+        whereArgs: [lockedNoteId],
+      )).first;
+      expect(
+        rawLocked['trashed_at'],
+        fiftyDaysAgo,
+        reason: 'Bulk trash must not update locked row',
+      );
 
       // 5e. Bulk restore
       await repository.restoreNotes([lockedNoteId]);
-      rawLocked = (await db.query('notes', where: 'id = ?', whereArgs: [lockedNoteId])).first;
-      expect(rawLocked['trashed_at'], fiftyDaysAgo, reason: 'Bulk restore must not clear locked row trashed_at');
+      rawLocked = (await db.query(
+        'notes',
+        where: 'id = ?',
+        whereArgs: [lockedNoteId],
+      )).first;
+      expect(
+        rawLocked['trashed_at'],
+        fiftyDaysAgo,
+        reason: 'Bulk restore must not clear locked row trashed_at',
+      );
 
       // 5f. Bulk permanent delete
       await repository.deleteNotesPermanently([lockedNoteId]);
-      var exists = (await db.query('notes', where: 'id = ?', whereArgs: [lockedNoteId])).isNotEmpty;
+      var exists = (await db.query(
+        'notes',
+        where: 'id = ?',
+        whereArgs: [lockedNoteId],
+      )).isNotEmpty;
       expect(exists, isTrue, reason: 'Bulk delete must not delete locked row');
 
       // 6. Retention purge must NEVER delete locked row
       final purged = await repository.purgeExpiredTrash(retentionDays: 30);
       expect(purged, 0, reason: 'Retention purge must ignore locked row');
-      exists = (await db.query('notes', where: 'id = ?', whereArgs: [lockedNoteId])).isNotEmpty;
-      expect(exists, isTrue, reason: 'Retention purge must not delete locked row');
+      exists = (await db.query(
+        'notes',
+        where: 'id = ?',
+        whereArgs: [lockedNoteId],
+      )).isNotEmpty;
+      expect(
+        exists,
+        isTrue,
+        reason: 'Retention purge must not delete locked row',
+      );
 
       // 7. Empty trash must NEVER delete locked row
       await repository.emptyTrash();
-      exists = (await db.query('notes', where: 'id = ?', whereArgs: [lockedNoteId])).isNotEmpty;
+      exists = (await db.query(
+        'notes',
+        where: 'id = ?',
+        whereArgs: [lockedNoteId],
+      )).isNotEmpty;
       expect(exists, isTrue, reason: 'Empty trash must not delete locked row');
     });
   });

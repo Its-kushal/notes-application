@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leaflock/core/database/app_database.dart';
 import 'package:leaflock/core/database/benchmark_seeder.dart';
@@ -41,7 +42,9 @@ void main() {
       // ignore: avoid_print
       print('Total notes inserted: $inserted');
       // ignore: avoid_print
-      print('Batch insert latency: ${insertMs}ms (${(insertMs / 5000).toStringAsFixed(3)}ms/note)');
+      print(
+        'Batch insert latency: ${insertMs}ms (${(insertMs / 5000).toStringAsFixed(3)}ms/note)',
+      );
       expect(insertMs, lessThan(3000));
     });
 
@@ -81,9 +84,13 @@ void main() {
       // ignore: avoid_print
       print('=== P6 BENCHMARK: SEARCH LATENCY (5,000 NOTES) ===');
       // ignore: avoid_print
-      print('Unique search (1 match): ${sw1.elapsedMilliseconds}ms (${results1.length} found)');
+      print(
+        'Unique search (1 match): ${sw1.elapsedMilliseconds}ms (${results1.length} found)',
+      );
       // ignore: avoid_print
-      print('Prefix search (multiple matches): ${sw2.elapsedMilliseconds}ms (${results2.length} found)');
+      print(
+        'Prefix search (multiple matches): ${sw2.elapsedMilliseconds}ms (${results2.length} found)',
+      );
 
       expect(results1.length, equals(1));
       expect(results2.isNotEmpty, isTrue);
@@ -130,14 +137,18 @@ void main() {
         customFactory: databaseFactoryFfi,
         customPath: tempDbPath,
       );
-      final status = await reloadedDb.initialize(overridePassword: 'startup_benchmark_pass');
+      final status = await reloadedDb.initialize(
+        overridePassword: 'startup_benchmark_pass',
+      );
       swInit.stop();
 
       expect(status, DatabaseStatus.ready);
 
       // 2. Measure quick_check standalone
       final swQuick = Stopwatch()..start();
-      final quickRows = await reloadedDb.database.rawQuery('PRAGMA quick_check;');
+      final quickRows = await reloadedDb.database.rawQuery(
+        'PRAGMA quick_check;',
+      );
       swQuick.stop();
 
       // 3. Measure full integrity_check standalone
@@ -152,15 +163,25 @@ void main() {
       swFetch.stop();
 
       // ignore: avoid_print
-      print('=== P6 BENCHMARK: DISK STARTUP & INTEGRITY VERIFICATION (5,000 NOTES) ===');
+      print(
+        '=== P6 BENCHMARK: DISK STARTUP & INTEGRITY VERIFICATION (5,000 NOTES) ===',
+      );
       // ignore: avoid_print
-      print('Cold AppDatabase.initialize (with PRAGMA quick_check): ${swInit.elapsedMilliseconds}ms');
+      print(
+        'Cold AppDatabase.initialize (with PRAGMA quick_check): ${swInit.elapsedMilliseconds}ms',
+      );
       // ignore: avoid_print
-      print('PRAGMA quick_check execution: ${swQuick.elapsedMilliseconds}ms (${quickRows.first.values.first})');
+      print(
+        'PRAGMA quick_check execution: ${swQuick.elapsedMilliseconds}ms (${quickRows.first.values.first})',
+      );
       // ignore: avoid_print
-      print('PRAGMA integrity_check execution: ${swFull.elapsedMilliseconds}ms ($fullRows)');
+      print(
+        'PRAGMA integrity_check execution: ${swFull.elapsedMilliseconds}ms ($fullRows)',
+      );
       // ignore: avoid_print
-      print('Initial getActiveNotes load: ${swFetch.elapsedMilliseconds}ms (${notes.length} notes)');
+      print(
+        'Initial getActiveNotes load: ${swFetch.elapsedMilliseconds}ms (${notes.length} notes)',
+      );
 
       expect(quickRows.first.values.first, equals('ok'));
       expect(fullRows, equals('ok'));

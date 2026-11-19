@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../constants/app_colors.dart';
 
 abstract final class AppTheme {
@@ -197,19 +198,21 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.primaryLight, width: 1.5),
+          borderSide: const BorderSide(
+            color: AppColors.primaryLight,
+            width: 1.5,
+          ),
         ),
-        hintStyle: const TextStyle(
-          color: AppColors.darkTextHint,
-          fontSize: 15,
-        ),
+        hintStyle: const TextStyle(color: AppColors.darkTextHint, fontSize: 15),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return AppColors.white;
           }
-          return const Color(0xFFCBD5E1); // Slate 300 - crisp, bright silver thumb
+          return const Color(
+            0xFFCBD5E1,
+          ); // Slate 300 - crisp, bright silver thumb
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {

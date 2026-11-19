@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -11,7 +12,11 @@ void main() {
           .listSync(recursive: true)
           .whereType<File>()
           .where((f) => f.path.endsWith('.dart'))
-          .where((f) => !f.path.contains('app_theme.dart') && !f.path.contains('app_localizations'));
+          .where(
+            (f) =>
+                !f.path.contains('app_theme.dart') &&
+                !f.path.contains('app_localizations'),
+          );
 
       final violations = <String>[];
       final regex = RegExp(r'\bTextStyle\s*\(');
@@ -22,7 +27,9 @@ void main() {
           final line = lines[i];
           // Skip comments
           final trimmed = line.trim();
-          if (trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('*')) {
+          if (trimmed.startsWith('//') ||
+              trimmed.startsWith('/*') ||
+              trimmed.startsWith('*')) {
             continue;
           }
           if (regex.hasMatch(line)) {
@@ -34,7 +41,8 @@ void main() {
       expect(
         violations,
         isEmpty,
-        reason: 'All typography must come from Theme.of(context).textTheme or AppTheme. Found inline TextStyle violations:\n${violations.join('\n')}',
+        reason:
+            'All typography must come from Theme.of(context).textTheme or AppTheme. Found inline TextStyle violations:\n${violations.join('\n')}',
       );
     });
 
@@ -46,10 +54,12 @@ void main() {
           .listSync(recursive: true)
           .whereType<File>()
           .where((f) => f.path.endsWith('.dart'))
-          .where((f) =>
-              !f.path.contains('app_colors.dart') &&
-              !f.path.contains('app_theme.dart') &&
-              !f.path.contains('app_localizations'));
+          .where(
+            (f) =>
+                !f.path.contains('app_colors.dart') &&
+                !f.path.contains('app_theme.dart') &&
+                !f.path.contains('app_localizations'),
+          );
 
       final violations = <String>[];
       final regex = RegExp(r'\bColors\.[a-zA-Z0-9_]+');
@@ -59,7 +69,9 @@ void main() {
         for (int i = 0; i < lines.length; i++) {
           final line = lines[i];
           final trimmed = line.trim();
-          if (trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('*')) {
+          if (trimmed.startsWith('//') ||
+              trimmed.startsWith('/*') ||
+              trimmed.startsWith('*')) {
             continue;
           }
           if (regex.hasMatch(line)) {
@@ -71,7 +83,8 @@ void main() {
       expect(
         violations,
         isEmpty,
-        reason: 'All colors must come from AppColors or Theme.of(context).colorScheme. Found raw Colors.* references:\n${violations.join('\n')}',
+        reason:
+            'All colors must come from AppColors or Theme.of(context).colorScheme. Found raw Colors.* references:\n${violations.join('\n')}',
       );
     });
 

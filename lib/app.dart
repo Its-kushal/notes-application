@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import 'core/database/app_database.dart';
 import 'core/database/database_recovery_screen.dart';
 import 'core/theme/app_theme.dart';
@@ -51,7 +52,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final settings = ref.read(settingsProvider).settings;
       if (!settings.firstRunDone) {
-        if (state.matchedLocation != '/welcome' && state.matchedLocation != '/file-viewer') {
+        if (state.matchedLocation != '/welcome' &&
+            state.matchedLocation != '/file-viewer') {
           return '/welcome';
         }
       } else if (state.matchedLocation == '/welcome') {
@@ -71,7 +73,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'note/:id',
             builder: (context, state) {
-              final note = state.extra as Note? ??
+              final note =
+                  state.extra as Note? ??
                   Note.create(id: state.pathParameters['id']);
               return NoteEditorScreen(note: note);
             },
@@ -82,10 +85,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/archive',
         builder: (context, state) => const ArchiveScreen(),
       ),
-      GoRoute(
-        path: '/trash',
-        builder: (context, state) => const TrashScreen(),
-      ),
+      GoRoute(path: '/trash', builder: (context, state) => const TrashScreen()),
       GoRoute(
         path: '/setup',
         builder: (context, state) {
@@ -123,10 +123,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/settings/backup',
         builder: (context, state) => const BackupSettingsScreen(),
       ),
-      GoRoute(
-        path: '/about',
-        builder: (context, state) => const AboutScreen(),
-      ),
+      GoRoute(path: '/about', builder: (context, state) => const AboutScreen()),
       GoRoute(
         path: '/recovery',
         builder: (context, state) => DatabaseRecoveryScreen(
@@ -170,7 +167,8 @@ class _LeafLockAppState extends ConsumerState<LeafLockApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final vaultNotifier = ref.read(vaultProvider);
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
       vaultNotifier.onAppPaused();
     } else if (state == AppLifecycleState.resumed) {
       vaultNotifier.onAppResumed();
@@ -185,7 +183,8 @@ class _LeafLockAppState extends ConsumerState<LeafLockApp>
       data: (status) {
         if (status == DatabaseStatus.recoveryNeeded) {
           return MaterialApp(
-            onGenerateTitle: (context) => AppLocalizations.of(context)?.appTitle ?? 'LeafLock',
+            onGenerateTitle: (context) =>
+                AppLocalizations.of(context)?.appTitle ?? 'LeafLock',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
@@ -220,11 +219,11 @@ class _LeafLockAppState extends ConsumerState<LeafLockApp>
           supportedLocales: AppLocalizations.supportedLocales,
           builder: (context, child) {
             final systemScaler = MediaQuery.textScalerOf(context);
-            final effectiveScale = systemScaler.scale(1.0) * settings.fontSizeMultiplier;
+            final effectiveScale =
+                systemScaler.scale(1.0) * settings.fontSizeMultiplier;
             return MediaQuery(
-              data: MediaQuery.of(context).copyWith(
-                textScaler: TextScaler.linear(effectiveScale),
-              ),
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(effectiveScale)),
               child: child ?? const SizedBox.shrink(),
             );
           },
@@ -236,9 +235,7 @@ class _LeafLockAppState extends ConsumerState<LeafLockApp>
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
         themeMode: ThemeCacheService.cachedTheme,
-        home: const Scaffold(
-          body: LoadingState(),
-        ),
+        home: const Scaffold(body: LoadingState()),
       ),
       error: (error, stack) => MaterialApp(
         title: 'LeafLock',
@@ -253,4 +250,3 @@ class _LeafLockAppState extends ConsumerState<LeafLockApp>
     );
   }
 }
-

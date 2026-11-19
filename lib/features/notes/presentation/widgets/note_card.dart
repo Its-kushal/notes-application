@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/spacing.dart';
 import '../../../../l10n/l10n_extension.dart';
@@ -51,22 +52,27 @@ class NoteCard extends ConsumerWidget {
 
     final displayTitle = note.title.trim().isNotEmpty
         ? note.title
-        : (note.body.trim().isNotEmpty || (note.isChecklistMode && (note.checklistJson?.isNotEmpty ?? false))
-            ? l10n.untitledNote
-            : l10n.emptyNote);
+        : (note.body.trim().isNotEmpty ||
+                  (note.isChecklistMode &&
+                      (note.checklistJson?.isNotEmpty ?? false))
+              ? l10n.untitledNote
+              : l10n.emptyNote);
 
-    final colorAccent = (note.colorLabel > 0 &&
+    final colorAccent =
+        (note.colorLabel > 0 &&
             note.colorLabel < AppColors.noteLabelColors.length)
         ? AppColors.noteLabelColors[note.colorLabel]
         : AppColors.transparent;
 
-    final colorName = (note.colorLabel >= 0 &&
+    final colorName =
+        (note.colorLabel >= 0 &&
             note.colorLabel < AppColors.noteLabelNames.length)
         ? AppColors.noteLabelNames[note.colorLabel]
         : l10n.colorLabelNone;
 
     return Semantics(
-      label: 'Note: $displayTitle. Color label: $colorName.${note.isPinned ? " Pinned." : ""}',
+      label:
+          'Note: $displayTitle. Color label: $colorName.${note.isPinned ? " Pinned." : ""}',
       selected: isSelected,
       child: Card(
         clipBehavior: Clip.antiAlias,
@@ -108,7 +114,9 @@ class NoteCard extends ConsumerWidget {
                   children: [
                     if (isSelectionMode)
                       Padding(
-                        padding: const EdgeInsetsDirectional.only(end: AppSpacing.md),
+                        padding: const EdgeInsetsDirectional.only(
+                          end: AppSpacing.md,
+                        ),
                         child: Icon(
                           isSelected
                               ? Icons.check_circle
@@ -124,7 +132,9 @@ class NoteCard extends ConsumerWidget {
                         children: [
                           if (note.isChecklistMode)
                             const Padding(
-                              padding: EdgeInsetsDirectional.only(end: AppSpacing.xs),
+                              padding: EdgeInsetsDirectional.only(
+                                end: AppSpacing.xs,
+                              ),
                               child: Icon(
                                 Icons.checklist,
                                 size: 18,
@@ -160,7 +170,8 @@ class NoteCard extends ConsumerWidget {
                           onSelected: (value) {
                             if (value == 'pin' && onTogglePin != null) {
                               onTogglePin!();
-                            } else if (value == 'archive' && onArchive != null) {
+                            } else if (value == 'archive' &&
+                                onArchive != null) {
                               onArchive!();
                             } else if (value == 'delete') {
                               onDelete();
@@ -175,7 +186,11 @@ class NoteCard extends ConsumerWidget {
                             if (onArchive != null)
                               PopupMenuItem(
                                 value: 'archive',
-                                child: Text(note.isArchived ? l10n.unarchive : l10n.archive),
+                                child: Text(
+                                  note.isArchived
+                                      ? l10n.unarchive
+                                      : l10n.archive,
+                                ),
                               ),
                             PopupMenuItem(
                               value: 'delete',
@@ -188,51 +203,62 @@ class NoteCard extends ConsumerWidget {
                 ),
                 if (note.isChecklistMode && note.checklistJson != null) ...[
                   AppSpacing.vGapSm,
-                  Builder(builder: (context) {
-                    final items = ChecklistItem.parseList(note.checklistJson);
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ...items.take(3).map((item) => Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 1.0),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    item.isChecked
-                                        ? Icons.check_box_outlined
-                                        : Icons.check_box_outline_blank,
-                                    size: 14,
-                                    color: theme.colorScheme.onSurfaceVariant,
+                  Builder(
+                    builder: (context) {
+                      final items = ChecklistItem.parseList(note.checklistJson);
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ...items
+                              .take(3)
+                              .map(
+                                (item) => Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 1.0,
                                   ),
-                                  AppSpacing.hGapXs,
-                                  Expanded(
-                                    child: Text(
-                                      item.text.isEmpty ? l10n.addChecklistItem : item.text,
-                                      style: textTheme.bodySmall?.copyWith(
-                                        decoration: item.isChecked
-                                            ? TextDecoration.lineThrough
-                                            : null,
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        item.isChecked
+                                            ? Icons.check_box_outlined
+                                            : Icons.check_box_outline_blank,
+                                        size: 14,
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
                                       ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
+                                      AppSpacing.hGapXs,
+                                      Expanded(
+                                        child: Text(
+                                          item.text.isEmpty
+                                              ? l10n.addChecklistItem
+                                              : item.text,
+                                          style: textTheme.bodySmall?.copyWith(
+                                            decoration: item.isChecked
+                                                ? TextDecoration.lineThrough
+                                                : null,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ],
+                                ),
                               ),
-                            )),
-                        if (items.length > 3)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2.0),
-                            child: Text(
-                              l10n.moreItemsCount(items.length - 3),
-                              style: textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
+                          if (items.length > 3)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2.0),
+                              child: Text(
+                                l10n.moreItemsCount(items.length - 3),
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
                               ),
                             ),
-                          ),
-                      ],
-                    );
-                  }),
+                        ],
+                      );
+                    },
+                  ),
                 ] else if (note.body.trim().isNotEmpty) ...[
                   AppSpacing.vGapSm,
                   Text(
@@ -254,17 +280,23 @@ class NoteCard extends ConsumerWidget {
                     else
                       const SizedBox.shrink(),
                     if (note.isChecklistMode && note.checklistJson != null)
-                      Builder(builder: (context) {
-                        final items = ChecklistItem.parseList(note.checklistJson);
-                        final completed = items.where((i) => i.isChecked).length;
-                        return Text(
-                          l10n.checklistProgress(completed, items.length),
-                          style: textTheme.bodySmall?.copyWith(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        );
-                      })
+                      Builder(
+                        builder: (context) {
+                          final items = ChecklistItem.parseList(
+                            note.checklistJson,
+                          );
+                          final completed = items
+                              .where((i) => i.isChecked)
+                              .length;
+                          return Text(
+                            l10n.checklistProgress(completed, items.length),
+                            style: textTheme.bodySmall?.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          );
+                        },
+                      )
                     else if (settings.showWordCount && note.wordCount > 0)
                       Text(
                         l10n.wordsCount(note.wordCount),

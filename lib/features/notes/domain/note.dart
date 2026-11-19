@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import '../../../core/crypto/id_generator.dart';
 
 /// Note domain entity mapping directly to the SQLite `notes` table.
@@ -117,7 +118,9 @@ class Note {
       id: id ?? this.id,
       title: title ?? this.title,
       body: newBody,
-      checklistJson: clearChecklistJson ? null : (checklistJson ?? this.checklistJson),
+      checklistJson: clearChecklistJson
+          ? null
+          : (checklistJson ?? this.checklistJson),
       isChecklistMode: isChecklistMode ?? this.isChecklistMode,
       folderId: clearFolderId ? null : (folderId ?? this.folderId),
       colorLabel: colorLabel ?? this.colorLabel,
@@ -173,18 +176,22 @@ class Note {
       trashedAt: map['trashed_at'] as int?,
       encryptedPayload: map['encrypted_payload'] != null
           ? (map['encrypted_payload'] is Uint8List
-              ? map['encrypted_payload'] as Uint8List
-              : Uint8List.fromList(List<int>.from(map['encrypted_payload'] as List)))
+                ? map['encrypted_payload'] as Uint8List
+                : Uint8List.fromList(
+                    List<int>.from(map['encrypted_payload'] as List),
+                  ))
           : null,
       payloadIv: map['payload_iv'] != null
           ? (map['payload_iv'] is Uint8List
-              ? map['payload_iv'] as Uint8List
-              : Uint8List.fromList(List<int>.from(map['payload_iv'] as List)))
+                ? map['payload_iv'] as Uint8List
+                : Uint8List.fromList(List<int>.from(map['payload_iv'] as List)))
           : null,
       payloadTag: map['payload_tag'] != null
           ? (map['payload_tag'] is Uint8List
-              ? map['payload_tag'] as Uint8List
-              : Uint8List.fromList(List<int>.from(map['payload_tag'] as List)))
+                ? map['payload_tag'] as Uint8List
+                : Uint8List.fromList(
+                    List<int>.from(map['payload_tag'] as List),
+                  ))
           : null,
       payloadFormatVersion: map['payload_format_version'] as int? ?? 1,
       createdAt: map['created_at'] as int,

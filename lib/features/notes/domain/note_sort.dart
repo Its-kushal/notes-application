@@ -1,13 +1,6 @@
-enum NoteSortField {
-  modified,
-  created,
-  title,
-}
+enum NoteSortField { modified, created, title }
 
-enum NoteSortOrder {
-  ascending,
-  descending,
-}
+enum NoteSortOrder { ascending, descending }
 
 class NoteSortOption {
   final NoteSortField field;
@@ -31,7 +24,9 @@ class NoteSortOption {
   }
 
   String get label {
-    final orderLabel = order == NoteSortOrder.ascending ? 'Ascending' : 'Descending';
+    final orderLabel = order == NoteSortOrder.ascending
+        ? 'Ascending'
+        : 'Descending';
     switch (field) {
       case NoteSortField.modified:
         return 'Modified date ($orderLabel)';
@@ -42,10 +37,7 @@ class NoteSortOption {
     }
   }
 
-  NoteSortOption copyWith({
-    NoteSortField? field,
-    NoteSortOrder? order,
-  }) {
+  NoteSortOption copyWith({NoteSortField? field, NoteSortOrder? order}) {
     return NoteSortOption(
       field: field ?? this.field,
       order: order ?? this.order,

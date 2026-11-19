@@ -16,11 +16,7 @@ class Folder {
     required this.updatedAt,
   });
 
-  factory Folder.create({
-    String? id,
-    required String name,
-    int? color,
-  }) {
+  factory Folder.create({String? id, required String name, int? color}) {
     final now = DateTime.now().millisecondsSinceEpoch;
     return Folder(
       id: id ?? IdGenerator.generateUuidV4(),

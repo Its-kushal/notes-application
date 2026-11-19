@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../l10n/l10n_extension.dart';
 import '../constants/app_colors.dart';
 import '../theme/spacing.dart';
@@ -10,10 +11,7 @@ import '../theme/spacing.dart';
 class DatabaseRecoveryScreen extends StatelessWidget {
   final VoidCallback onRetry;
 
-  const DatabaseRecoveryScreen({
-    super.key,
-    required this.onRetry,
-  });
+  const DatabaseRecoveryScreen({super.key, required this.onRetry});
 
   @override
   Widget build(BuildContext context) {
@@ -77,7 +75,9 @@ class DatabaseRecoveryScreen extends StatelessWidget {
                   icon: const Icon(Icons.refresh, size: 20),
                   label: Text(
                     l10n.retryAccess,
-                    style: textTheme.labelLarge?.copyWith(color: AppColors.white),
+                    style: textTheme.labelLarge?.copyWith(
+                      color: AppColors.white,
+                    ),
                   ),
                 ),
               ),

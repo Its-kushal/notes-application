@@ -1,12 +1,10 @@
 import 'dart:io';
+
 import 'package:sqflite_sqlcipher/sqflite.dart';
+
 import 'database_key_service.dart';
 
-enum DatabaseStatus {
-  uninitialized,
-  ready,
-  recoveryNeeded,
-}
+enum DatabaseStatus { uninitialized, ready, recoveryNeeded }
 
 /// Central database manager for LeafLock utilizing SQLCipher.
 class AppDatabase {
@@ -87,7 +85,9 @@ class AppDatabase {
           if (diskVersion > 0 && diskVersion < currentDatabaseVersion) {
             // Run the integrity check first! (Requirement D)
             final checkRows = await tempDb.rawQuery('PRAGMA quick_check;');
-            final quickStatus = checkRows.isNotEmpty ? checkRows.first.values.first?.toString() : null;
+            final quickStatus = checkRows.isNotEmpty
+                ? checkRows.first.values.first?.toString()
+                : null;
             if (quickStatus != 'ok') {
               await tempDb.close();
               tempDb = null;
@@ -96,7 +96,12 @@ class AppDatabase {
             }
             await tempDb.close();
             tempDb = null;
-            await _createMigrationBackup(dbPath, diskVersion, rawPassword, factory);
+            await _createMigrationBackup(
+              dbPath,
+              diskVersion,
+              rawPassword,
+              factory,
+            );
           } else {
             await tempDb.close();
             tempDb = null;
@@ -138,7 +143,9 @@ class AppDatabase {
 
       // Fast startup PRAGMA quick_check verification (no content logging)
       final quickRows = await _db!.rawQuery('PRAGMA quick_check;');
-      final quickStatus = quickRows.isNotEmpty ? quickRows.first.values.first?.toString() : null;
+      final quickStatus = quickRows.isNotEmpty
+          ? quickRows.first.values.first?.toString()
+          : null;
 
       if (quickStatus != 'ok') {
         await _db!.close();
@@ -191,7 +198,8 @@ class AppDatabase {
 
     // 2. Copy database file to backups directory
     final timestamp = DateTime.now().millisecondsSinceEpoch;
-    final backupPath = '${backupDir.path}/leaflock_v${diskVersion}_backup_$timestamp.db';
+    final backupPath =
+        '${backupDir.path}/leaflock_v${diskVersion}_backup_$timestamp.db';
     await dbFile.copy(backupPath);
 
     // 3. Verify the copy opens with the exact same SQLCipher key
@@ -202,7 +210,9 @@ class AppDatabase {
     final checkRows = await backupDb.rawQuery('PRAGMA quick_check;');
     await backupDb.close();
 
-    final status = checkRows.isNotEmpty ? checkRows.first.values.first?.toString() : null;
+    final status = checkRows.isNotEmpty
+        ? checkRows.first.values.first?.toString()
+        : null;
     if (status != 'ok') {
       await File(backupPath).delete();
       throw StateError('Migration backup integrity verification failed.');
@@ -215,7 +225,9 @@ class AppDatabase {
         .cast<File>()
         .toList();
     if (backupFiles.length > 2) {
-      backupFiles.sort((a, b) => a.lastModifiedSync().compareTo(b.lastModifiedSync()));
+      backupFiles.sort(
+        (a, b) => a.lastModifiedSync().compareTo(b.lastModifiedSync()),
+      );
       while (backupFiles.length > 2) {
         final oldest = backupFiles.removeAt(0);
         try {
@@ -237,40 +249,63 @@ class AppDatabase {
         );
         break;
       case 3:
-        await txn.execute('ALTER TABLE vault_metadata ADD COLUMN recovery_salt BLOB;');
-        await txn.execute('ALTER TABLE vault_metadata ADD COLUMN recovery_wrapped_key BLOB;');
-        await txn.execute('ALTER TABLE vault_metadata ADD COLUMN recovery_iv BLOB;');
-        await txn.execute('ALTER TABLE vault_metadata ADD COLUMN recovery_tag BLOB;');
-        await txn.execute('ALTER TABLE vault_metadata ADD COLUMN recovery_version INTEGER;');
+        await txn.execute(
+          'ALTER TABLE vault_metadata ADD COLUMN recovery_salt BLOB;',
+        );
+        await txn.execute(
+          'ALTER TABLE vault_metadata ADD COLUMN recovery_wrapped_key BLOB;',
+        );
+        await txn.execute(
+          'ALTER TABLE vault_metadata ADD COLUMN recovery_iv BLOB;',
+        );
+        await txn.execute(
+          'ALTER TABLE vault_metadata ADD COLUMN recovery_tag BLOB;',
+        );
+        await txn.execute(
+          'ALTER TABLE vault_metadata ADD COLUMN recovery_version INTEGER;',
+        );
         break;
       case 4:
         // Migration v4: one-time idempotent schema repair for vault_metadata columns (Requirement D)
-        final columns = await txn.rawQuery("PRAGMA table_info('vault_metadata');");
+        final columns = await txn.rawQuery(
+          "PRAGMA table_info('vault_metadata');",
+        );
         final colNames = columns.map((c) => c['name'] as String).toSet();
         if (colNames.isNotEmpty) {
           if (!colNames.contains('credential_type')) {
-            await txn.execute("ALTER TABLE vault_metadata ADD COLUMN credential_type TEXT NOT NULL DEFAULT 'pin';");
+            await txn.execute(
+              "ALTER TABLE vault_metadata ADD COLUMN credential_type TEXT NOT NULL DEFAULT 'pin';",
+            );
           }
           if (!colNames.contains('recovery_salt')) {
-            await txn.execute('ALTER TABLE vault_metadata ADD COLUMN recovery_salt BLOB;');
+            await txn.execute(
+              'ALTER TABLE vault_metadata ADD COLUMN recovery_salt BLOB;',
+            );
           }
           if (!colNames.contains('recovery_wrapped_key')) {
-            await txn.execute('ALTER TABLE vault_metadata ADD COLUMN recovery_wrapped_key BLOB;');
+            await txn.execute(
+              'ALTER TABLE vault_metadata ADD COLUMN recovery_wrapped_key BLOB;',
+            );
           }
           if (!colNames.contains('recovery_iv')) {
-            await txn.execute('ALTER TABLE vault_metadata ADD COLUMN recovery_iv BLOB;');
+            await txn.execute(
+              'ALTER TABLE vault_metadata ADD COLUMN recovery_iv BLOB;',
+            );
           }
           if (!colNames.contains('recovery_tag')) {
-            await txn.execute('ALTER TABLE vault_metadata ADD COLUMN recovery_tag BLOB;');
+            await txn.execute(
+              'ALTER TABLE vault_metadata ADD COLUMN recovery_tag BLOB;',
+            );
           }
           if (!colNames.contains('recovery_version')) {
-            await txn.execute('ALTER TABLE vault_metadata ADD COLUMN recovery_version INTEGER;');
+            await txn.execute(
+              'ALTER TABLE vault_metadata ADD COLUMN recovery_version INTEGER;',
+            );
           }
         }
         break;
     }
   }
-
 
   /// Creates schema version 1.
   static Future<void> createSchemaV1(DatabaseExecutor db) async {
@@ -373,5 +408,4 @@ class AppDatabase {
     final rows = await db.rawQuery('PRAGMA integrity_check;');
     return rows.isNotEmpty ? rows.first.values.first?.toString() : null;
   }
-
 }

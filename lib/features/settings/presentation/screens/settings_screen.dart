@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_info.dart';
 import '../../../../core/crypto/vault_service.dart';
@@ -31,7 +32,8 @@ class SettingsScreen extends ConsumerWidget {
         SelectionItem(title: l10n.themeLight, value: ThemeMode.light),
         SelectionItem(title: l10n.themeDark, value: ThemeMode.dark),
       ],
-      onSelected: (mode) => ref.read(settingsProvider.notifier).setThemeMode(mode),
+      onSelected: (mode) =>
+          ref.read(settingsProvider.notifier).setThemeMode(mode),
     );
   }
 
@@ -48,7 +50,8 @@ class SettingsScreen extends ConsumerWidget {
         SelectionItem(title: l10n.largeFont, value: 1.15),
         SelectionItem(title: l10n.extraLargeFont, value: 1.3),
       ],
-      onSelected: (val) => ref.read(settingsProvider.notifier).setFontSizeMultiplier(val),
+      onSelected: (val) =>
+          ref.read(settingsProvider.notifier).setFontSizeMultiplier(val),
     );
   }
 
@@ -63,20 +66,37 @@ class SettingsScreen extends ConsumerWidget {
           title: l10n.sortField,
           selectedValue: settings.defaultSortField,
           items: [
-            SelectionItem(title: l10n.lastEdited, value: NoteSortField.modified),
-            SelectionItem(title: l10n.dateCreated, value: NoteSortField.created),
-            SelectionItem(title: l10n.sortFieldTitle, value: NoteSortField.title),
+            SelectionItem(
+              title: l10n.lastEdited,
+              value: NoteSortField.modified,
+            ),
+            SelectionItem(
+              title: l10n.dateCreated,
+              value: NoteSortField.created,
+            ),
+            SelectionItem(
+              title: l10n.sortFieldTitle,
+              value: NoteSortField.title,
+            ),
           ],
-          onSelected: (f) => ref.read(settingsProvider.notifier).setDefaultSortField(f),
+          onSelected: (f) =>
+              ref.read(settingsProvider.notifier).setDefaultSortField(f),
         ),
         SelectionSection<NoteSortOrder>(
           title: l10n.order,
           selectedValue: settings.defaultSortOrder,
           items: [
-            SelectionItem(title: l10n.ascending, value: NoteSortOrder.ascending),
-            SelectionItem(title: l10n.descending, value: NoteSortOrder.descending),
+            SelectionItem(
+              title: l10n.ascending,
+              value: NoteSortOrder.ascending,
+            ),
+            SelectionItem(
+              title: l10n.descending,
+              value: NoteSortOrder.descending,
+            ),
           ],
-          onSelected: (o) => ref.read(settingsProvider.notifier).setDefaultSortOrder(o),
+          onSelected: (o) =>
+              ref.read(settingsProvider.notifier).setDefaultSortOrder(o),
         ),
       ],
     );
@@ -96,7 +116,8 @@ class SettingsScreen extends ConsumerWidget {
         SelectionItem(title: l10n.daysRetentionCount(60), value: 60),
         SelectionItem(title: l10n.daysRetentionCount(90), value: 90),
       ],
-      onSelected: (days) => ref.read(settingsProvider.notifier).setTrashRetentionDays(days),
+      onSelected: (days) =>
+          ref.read(settingsProvider.notifier).setTrashRetentionDays(days),
     );
   }
 
@@ -120,7 +141,10 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _showResetConfirmationDialog(BuildContext context, WidgetRef ref) async {
+  Future<void> _showResetConfirmationDialog(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
     final l10n = contextL10n(context);
     final reset = await ResetVaultDialog.show(context);
     if (reset == true && context.mounted) {
@@ -144,7 +168,10 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
-  Future<void> _handleSwitchCredential(BuildContext context, WidgetRef ref) async {
+  Future<void> _handleSwitchCredential(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
     final l10n = contextL10n(context);
     final vaultNotifier = ref.read(vaultProvider);
     if (!vaultNotifier.isUnlocked) {
@@ -209,14 +236,19 @@ class SettingsScreen extends ConsumerWidget {
     String sortLabel = settings.defaultSortField == NoteSortField.modified
         ? l10n.lastEdited
         : (settings.defaultSortField == NoteSortField.created
-            ? l10n.dateCreated
-            : l10n.sortFieldTitle);
-    sortLabel += ' (${settings.defaultSortOrder == NoteSortOrder.ascending ? l10n.ascending : l10n.descending})';
+              ? l10n.dateCreated
+              : l10n.sortFieldTitle);
+    sortLabel +=
+        ' (${settings.defaultSortOrder == NoteSortOrder.ascending ? l10n.ascending : l10n.descending})';
 
     String fontScaleLabel = l10n.defaultFont;
-    if (settings.fontSizeMultiplier == 0.85) fontScaleLabel = l10n.smallFont;
-    if (settings.fontSizeMultiplier == 1.15) fontScaleLabel = l10n.largeFont;
-    if (settings.fontSizeMultiplier == 1.3) fontScaleLabel = l10n.extraLargeFont;
+    if (settings.fontSizeMultiplier == 0.85) {
+      fontScaleLabel = l10n.smallFont;
+    } else if (settings.fontSizeMultiplier == 1.15) {
+      fontScaleLabel = l10n.largeFont;
+    } else if (settings.fontSizeMultiplier == 1.3) {
+      fontScaleLabel = l10n.extraLargeFont;
+    }
 
     final vaultState = ref.watch(vaultProvider).state;
     String autoLockLabel = l10n.whenBackgrounded;
@@ -238,9 +270,7 @@ class SettingsScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.settings),
-      ),
+      appBar: AppBar(title: Text(l10n.settings)),
       body: ListView(
         children: [
           SectionHeader(title: l10n.appearanceSection),
@@ -287,14 +317,19 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.auto_delete_outlined),
             title: Text(l10n.trashRetention),
-            subtitle: Text(l10n.trashRetentionSubtitle(settings.trashRetentionDays)),
+            subtitle: Text(
+              l10n.trashRetentionSubtitle(settings.trashRetentionDays),
+            ),
             onTap: () => _showRetentionDialog(context, ref),
           ),
           const Divider(),
           SectionHeader(title: l10n.securitySection),
           if (vaultState.hasVault && vaultState.isDelayedResetRequested) ...[
             Container(
-              margin: const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: Spacing.xs),
+              margin: const EdgeInsets.symmetric(
+                horizontal: Spacing.md,
+                vertical: Spacing.xs,
+              ),
               padding: const EdgeInsets.all(Spacing.sm),
               decoration: BoxDecoration(
                 color: vaultState.isDelayedResetReady
@@ -302,7 +337,9 @@ class SettingsScreen extends ConsumerWidget {
                     : AppColors.warning.withValues(alpha: isDark ? 0.25 : 0.1),
                 borderRadius: BorderRadius.circular(Spacing.sm),
                 border: Border.all(
-                  color: vaultState.isDelayedResetReady ? AppColors.error : AppColors.warning,
+                  color: vaultState.isDelayedResetReady
+                      ? AppColors.error
+                      : AppColors.warning,
                 ),
               ),
               child: Column(
@@ -312,7 +349,9 @@ class SettingsScreen extends ConsumerWidget {
                     children: [
                       Icon(
                         Icons.warning_amber_rounded,
-                        color: vaultState.isDelayedResetReady ? AppColors.error : AppColors.warning,
+                        color: vaultState.isDelayedResetReady
+                            ? AppColors.error
+                            : AppColors.warning,
                         size: 20,
                       ),
                       const SizedBox(width: Spacing.xs),
@@ -321,11 +360,17 @@ class SettingsScreen extends ConsumerWidget {
                           vaultState.isDelayedResetReady
                               ? l10n.vaultResetReadyToComplete
                               : l10n.vaultResetRequestedOn(
-                                  vaultState.delayedResetRequestedAt?.toLocal().toString().split('.')[0] ?? '',
+                                  vaultState.delayedResetRequestedAt
+                                          ?.toLocal()
+                                          .toString()
+                                          .split('.')[0] ??
+                                      '',
                                 ),
                           style: textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: vaultState.isDelayedResetReady ? AppColors.error : AppColors.warning,
+                            color: vaultState.isDelayedResetReady
+                                ? AppColors.error
+                                : AppColors.warning,
                           ),
                         ),
                       ),
@@ -337,7 +382,9 @@ class SettingsScreen extends ConsumerWidget {
                       l10n.timeRemaining(
                         '${vaultState.delayedResetRemainingSeconds ~/ 3600}h ${(vaultState.delayedResetRemainingSeconds % 3600) ~/ 60}m ${vaultState.delayedResetRemainingSeconds % 60}s',
                       ),
-                      style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                      style: textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                   const SizedBox(height: Spacing.xs),
@@ -345,7 +392,9 @@ class SettingsScreen extends ConsumerWidget {
                     onPressed: () => _showResetConfirmationDialog(context, ref),
                     style: TextButton.styleFrom(padding: EdgeInsets.zero),
                     child: Text(
-                      vaultState.isDelayedResetReady ? l10n.completeResetNow : l10n.manageCancelResetRequest,
+                      vaultState.isDelayedResetReady
+                          ? l10n.completeResetNow
+                          : l10n.manageCancelResetRequest,
                       style: textTheme.bodySmall,
                     ),
                   ),
@@ -364,16 +413,24 @@ class SettingsScreen extends ConsumerWidget {
           else ...[
             if (!vaultState.hasRecoveryKey) ...[
               Container(
-                margin: const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: Spacing.xs),
+                margin: const EdgeInsets.symmetric(
+                  horizontal: Spacing.md,
+                  vertical: Spacing.xs,
+                ),
                 padding: const EdgeInsets.all(Spacing.sm),
                 decoration: BoxDecoration(
                   color: AppColors.error.withValues(alpha: isDark ? 0.25 : 0.1),
                   borderRadius: BorderRadius.circular(Spacing.sm),
-                  border: Border.all(color: AppColors.error.withValues(alpha: 0.5)),
+                  border: Border.all(
+                    color: AppColors.error.withValues(alpha: 0.5),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.warning_amber_rounded, color: AppColors.error),
+                    const Icon(
+                      Icons.warning_amber_rounded,
+                      color: AppColors.error,
+                    ),
                     const SizedBox(width: Spacing.sm),
                     Expanded(
                       child: Text(
@@ -418,7 +475,11 @@ class SettingsScreen extends ConsumerWidget {
             ListTile(
               leading: const Icon(Icons.password_outlined),
               title: Text(l10n.changeSecret),
-              subtitle: Text(l10n.changeSecretSubtitle(vaultState.credentialType.name.toUpperCase())),
+              subtitle: Text(
+                l10n.changeSecretSubtitle(
+                  vaultState.credentialType.name.toUpperCase(),
+                ),
+              ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _handleChangeSecret(context, ref),
             ),
@@ -426,7 +487,11 @@ class SettingsScreen extends ConsumerWidget {
               leading: const Icon(Icons.swap_horiz_outlined),
               title: Text(l10n.switchCredentialType),
               subtitle: Text(
-                l10n.currentCredential(vaultState.credentialType == CredentialType.pin ? 'PIN' : 'Pattern'),
+                l10n.currentCredential(
+                  vaultState.credentialType == CredentialType.pin
+                      ? 'PIN'
+                      : 'Pattern',
+                ),
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _handleSwitchCredential(context, ref),
@@ -450,7 +515,10 @@ class SettingsScreen extends ConsumerWidget {
             isThreeLine: true,
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: Spacing.xs),
+            padding: const EdgeInsets.symmetric(
+              horizontal: Spacing.md,
+              vertical: Spacing.xs,
+            ),
             child: Align(
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(
@@ -494,7 +562,10 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () => _handleSeedNotes(context, ref),
             ),
             ListTile(
-              leading: const Icon(Icons.delete_sweep_outlined, color: AppColors.error),
+              leading: const Icon(
+                Icons.delete_sweep_outlined,
+                color: AppColors.error,
+              ),
               title: Text(
                 l10n.purgeSeededNotes,
                 style: textTheme.bodyMedium?.copyWith(color: AppColors.error),
