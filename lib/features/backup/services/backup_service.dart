@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
+
 import 'package:cryptography/cryptography.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -9,6 +10,7 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sqflite_sqlcipher/sqflite.dart';
+
 import '../../../core/crypto/recovery_key_service.dart';
 import '../../../core/database/app_database.dart';
 import '../domain/backup_manifest.dart';
@@ -50,13 +52,15 @@ class BackupDecompressionBombException extends BackupException {
 
   const BackupDecompressionBombException({
     this.bytesDecompressed = 0,
-    String message = 'Decompressed backup exceeds the 64 MB decompression limit.',
+    String message =
+        'Decompressed backup exceeds the 64 MB decompression limit.',
   }) : super(message);
 }
 
 class BackupSafetyCopyException extends BackupException {
   const BackupSafetyCopyException([
-    super.message = 'Could not create safety copy of database. Restore was cancelled.',
+    super.message =
+        'Could not create safety copy of database. Restore was cancelled.',
   ]);
 }
 
@@ -95,7 +99,8 @@ class BackupService {
   static const int currentFormatVersion = 0x01;
   static const int saltBytesLength = 16;
   static const int nonceBytesLength = 12;
-  static const int headerLength = 4 + 1 + saltBytesLength + nonceBytesLength; // 33 bytes
+  static const int headerLength =
+      4 + 1 + saltBytesLength + nonceBytesLength; // 33 bytes
   static const int maxFileSizeBytes = 64 * 1024 * 1024; // 64 MB (C)
   static const int maxDecompressedSizeBytes = 64 * 1024 * 1024; // 64 MB (C)
 
@@ -148,14 +153,10 @@ class BackupService {
     if (subkey.length != 32) {
       throw ArgumentError('Backup subkey must be exactly 32 bytes.');
     }
-    await _db.insert(
-      'app_settings',
-      {
-        'key': 'backup_subkey',
-        'value': base64Encode(subkey),
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await _db.insert('app_settings', {
+      'key': 'backup_subkey',
+      'value': base64Encode(subkey),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   /// Whether a backup subkey is currently stored.
@@ -186,14 +187,10 @@ class BackupService {
     final db = _dbOrNull;
     if (db == null) return;
     final now = date ?? DateTime.now();
-    await db.insert(
-      'app_settings',
-      {
-        'key': 'last_backup_at',
-        'value': now.millisecondsSinceEpoch.toString(),
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.insert('app_settings', {
+      'key': 'last_backup_at',
+      'value': now.millisecondsSinceEpoch.toString(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   /// Returns whether the 30-day backup reminder is enabled in settings (default true).
@@ -214,14 +211,10 @@ class BackupService {
   Future<void> setBackupReminderEnabled(bool enabled) async {
     final db = _dbOrNull;
     if (db == null) return;
-    await db.insert(
-      'app_settings',
-      {
-        'key': 'backup_reminder_enabled',
-        'value': enabled ? 'true' : 'false',
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.insert('app_settings', {
+      'key': 'backup_reminder_enabled',
+      'value': enabled ? 'true' : 'false',
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   /// Returns the snooze expiration date for the backup reminder banner, or null.
@@ -246,14 +239,10 @@ class BackupService {
     final db = _dbOrNull;
     if (db == null) return;
     final until = DateTime.now().add(Duration(days: snoozeDays));
-    await db.insert(
-      'app_settings',
-      {
-        'key': 'backup_reminder_snoozed_until',
-        'value': until.millisecondsSinceEpoch.toString(),
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.insert('app_settings', {
+      'key': 'backup_reminder_snoozed_until',
+      'value': until.millisecondsSinceEpoch.toString(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   /// Returns true if the 30-day backup reminder banner should be shown (B, G).
@@ -270,7 +259,12 @@ class BackupService {
 
     final lastBackup = await getLastBackupDate();
     if (lastBackup == null) {
-      final firstNote = await db.query('notes', columns: ['created_at'], orderBy: 'created_at ASC', limit: 1);
+      final firstNote = await db.query(
+        'notes',
+        columns: ['created_at'],
+        orderBy: 'created_at ASC',
+        limit: 1,
+      );
       if (firstNote.isEmpty) return false;
       final createdAtMs = firstNote.first['created_at'] as int?;
       if (createdAtMs == null) return false;
@@ -311,7 +305,9 @@ class BackupService {
   Future<Uint8List> createBackupBytes() async {
     final backupSubkey = await getStoredBackupSubkey();
     if (backupSubkey == null) {
-      throw StateError('Cannot create backup: No backup subkey found in settings.');
+      throw StateError(
+        'Cannot create backup: No backup subkey found in settings.',
+      );
     }
 
     // 1. Gather all database records (including archived, trashed, and locked notes)
@@ -324,7 +320,9 @@ class BackupService {
     for (final row in settingsRows) {
       final k = row['key'] as String?;
       final v = row['value'] as String?;
-      if (k != null && v != null && BackupManifest.allowedSettingsKeys.contains(k)) {
+      if (k != null &&
+          v != null &&
+          BackupManifest.allowedSettingsKeys.contains(k)) {
         safeSettings[k] = v;
       }
     }
@@ -335,7 +333,9 @@ class BackupService {
       createdAt: DateTime.now().millisecondsSinceEpoch,
       folders: foldersRows.map((r) => Map<String, dynamic>.from(r)).toList(),
       notes: notesRows.map((r) => Map<String, dynamic>.from(r)).toList(),
-      vaultMetadata: vaultRows.isNotEmpty ? Map<String, dynamic>.from(vaultRows.first) : null,
+      vaultMetadata: vaultRows.isNotEmpty
+          ? Map<String, dynamic>.from(vaultRows.first)
+          : null,
       settings: safeSettings,
     );
 
@@ -401,10 +401,9 @@ class BackupService {
     await file.writeAsBytes(bytes, flush: true);
 
     // ignore: deprecated_member_use
-    await Share.shareXFiles(
-      [XFile(filePath, mimeType: 'application/octet-stream', name: fileName)],
-      subject: 'LeafLock Backup ($fileName)',
-    );
+    await Share.shareXFiles([
+      XFile(filePath, mimeType: 'application/octet-stream', name: fileName),
+    ], subject: 'LeafLock Backup ($fileName)');
 
     return filePath;
   }
@@ -451,7 +450,9 @@ class BackupService {
     }
 
     // 5. Derive backupSubkey
-    final backupSubkey = await RecoveryKeyService.deriveBackupSubkey(rootKeyBytes);
+    final backupSubkey = await RecoveryKeyService.deriveBackupSubkey(
+      rootKeyBytes,
+    );
 
     // 6. Decrypt and decompress in isolate with 64 MB decompression cap (C)
     BackupManifest manifest;
@@ -492,7 +493,9 @@ class BackupService {
       final dbFile = File(dbPath);
       if (!await dbFile.exists()) {
         if (dbPath == inMemoryDatabasePath) return;
-        throw const BackupSafetyCopyException('Source database file not found for safety copy.');
+        throw const BackupSafetyCopyException(
+          'Source database file not found for safety copy.',
+        );
       }
 
       final sourceSize = await dbFile.length();
@@ -524,7 +527,9 @@ class BackupService {
           .toList();
 
       if (copies.length > 2) {
-        copies.sort((a, b) => a.lastModifiedSync().compareTo(b.lastModifiedSync()));
+        copies.sort(
+          (a, b) => a.lastModifiedSync().compareTo(b.lastModifiedSync()),
+        );
         while (copies.length > 2) {
           final oldest = copies.removeAt(0);
           try {
@@ -535,7 +540,9 @@ class BackupService {
     } on BackupSafetyCopyException {
       rethrow;
     } catch (e) {
-      throw BackupSafetyCopyException('Failed to create pre-restore safety copy: $e');
+      throw BackupSafetyCopyException(
+        'Failed to create pre-restore safety copy: $e',
+      );
     }
   }
 
@@ -571,14 +578,23 @@ class BackupService {
       bool vaultAdopted = false;
 
       // 1. Folders: insert missing by ID, never overwrite existing
+      final existingFolderRows = await txn.query('folders', columns: ['id']);
+      final existingFolderIds = existingFolderRows
+          .map((r) => r['id'] as String)
+          .toSet();
+
       for (final folder in manifest.folders) {
         final id = folder['id'] as String?;
         if (id == null) continue;
-        final existing = await txn.query('folders', where: 'id = ?', whereArgs: [id]);
-        if (existing.isNotEmpty) {
+        if (existingFolderIds.contains(id)) {
           skippedFolders++;
         } else {
-          await txn.insert('folders', folder, conflictAlgorithm: ConflictAlgorithm.ignore);
+          await txn.insert(
+            'folders',
+            folder,
+            conflictAlgorithm: ConflictAlgorithm.ignore,
+          );
+          existingFolderIds.add(id);
           addedFolders++;
         }
       }
@@ -652,12 +668,16 @@ class BackupService {
       }
 
       // 3. Notes: insert missing by ID, never overwrite existing
+      final existingNoteRows = await txn.query('notes', columns: ['id']);
+      final existingNoteIds = existingNoteRows
+          .map((r) => r['id'] as String)
+          .toSet();
+
       for (final note in manifest.notes) {
         final id = note['id'] as String?;
         if (id == null) continue;
 
-        final existing = await txn.query('notes', where: 'id = ?', whereArgs: [id]);
-        if (existing.isNotEmpty) {
+        if (existingNoteIds.contains(id)) {
           skippedNotes++;
           continue;
         }
@@ -666,13 +686,23 @@ class BackupService {
         final normalizedNote = _normalizeRow(note);
         if (isLocked) {
           if (canRestoreLockedNotes) {
-            await txn.insert('notes', normalizedNote, conflictAlgorithm: ConflictAlgorithm.ignore);
+            await txn.insert(
+              'notes',
+              normalizedNote,
+              conflictAlgorithm: ConflictAlgorithm.ignore,
+            );
+            existingNoteIds.add(id);
             addedNotes++;
           } else {
             lockedNotesSkipped++;
           }
         } else {
-          await txn.insert('notes', normalizedNote, conflictAlgorithm: ConflictAlgorithm.ignore);
+          await txn.insert(
+            'notes',
+            normalizedNote,
+            conflictAlgorithm: ConflictAlgorithm.ignore,
+          );
+          existingNoteIds.add(id);
           addedNotes++;
         }
 
@@ -682,26 +712,18 @@ class BackupService {
       }
 
       // 4. Store the derived backupSubkey in app_settings after successful restore (B5)
-      await txn.insert(
-        'app_settings',
-        {
-          'key': 'backup_subkey',
-          'value': base64Encode(backupSubkey),
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await txn.insert('app_settings', {
+        'key': 'backup_subkey',
+        'value': base64Encode(backupSubkey),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
 
       // 5. Restore missing allowed settings without modifying any existing settings (Requirement 6)
       for (final entry in manifest.settings.entries) {
         if (BackupManifest.allowedSettingsKeys.contains(entry.key)) {
-          await txn.insert(
-            'app_settings',
-            {
-              'key': entry.key,
-              'value': entry.value,
-            },
-            conflictAlgorithm: ConflictAlgorithm.ignore,
-          );
+          await txn.insert('app_settings', {
+            'key': entry.key,
+            'value': entry.value,
+          }, conflictAlgorithm: ConflictAlgorithm.ignore);
         }
       }
 
@@ -753,7 +775,9 @@ class BackupService {
     }
 
     final rootKeyBytes = RecoveryKeyService.decodeKey(recoveryKeyString);
-    final backupSubkey = await RecoveryKeyService.deriveBackupSubkey(rootKeyBytes);
+    final backupSubkey = await RecoveryKeyService.deriveBackupSubkey(
+      rootKeyBytes,
+    );
 
     final manifest = await _isolateDecryptAndParse({
       'backupBytes': containerBytes,
@@ -764,7 +788,9 @@ class BackupService {
   }
 
   /// Worker isolate function for creating compressed, encrypted backup bytes.
-  static Future<Uint8List> _isolateCreateBackup(Map<String, dynamic> args) async {
+  static Future<Uint8List> _isolateCreateBackup(
+    Map<String, dynamic> args,
+  ) async {
     final jsonString = args['jsonString'] as String;
     final backupSubkey = args['backupSubkey'] as Uint8List;
 
@@ -806,16 +832,28 @@ class BackupService {
       aad: header,
     );
 
-    final result = Uint8List(headerLength + box.cipherText.length + box.mac.bytes.length);
+    final result = Uint8List(
+      headerLength + box.cipherText.length + box.mac.bytes.length,
+    );
     result.setRange(0, headerLength, header);
-    result.setRange(headerLength, headerLength + box.cipherText.length, box.cipherText);
-    result.setRange(headerLength + box.cipherText.length, result.length, box.mac.bytes);
+    result.setRange(
+      headerLength,
+      headerLength + box.cipherText.length,
+      box.cipherText,
+    );
+    result.setRange(
+      headerLength + box.cipherText.length,
+      result.length,
+      box.mac.bytes,
+    );
     return result;
   }
 
   /// Worker isolate function for decrypting, validating AAD, decompressing with 64 MB cap,
   /// and parsing the BackupManifest.
-  static Future<BackupManifest> _isolateDecryptAndParse(Map<String, dynamic> args) async {
+  static Future<BackupManifest> _isolateDecryptAndParse(
+    Map<String, dynamic> args,
+  ) async {
     final backupBytes = args['backupBytes'] as Uint8List;
     final backupSubkey = args['backupSubkey'] as Uint8List;
 
@@ -825,7 +863,10 @@ class BackupService {
     final nonce = backupBytes.sublist(5 + saltBytesLength, headerLength);
     // Extract ciphertext and 16-byte MAC tag
     final cipherTextLength = backupBytes.length - headerLength - 16;
-    final cipherText = backupBytes.sublist(headerLength, headerLength + cipherTextLength);
+    final cipherText = backupBytes.sublist(
+      headerLength,
+      headerLength + cipherTextLength,
+    );
     final macBytes = backupBytes.sublist(headerLength + cipherTextLength);
 
     // Derive file key
@@ -840,20 +881,21 @@ class BackupService {
     List<int> compressedBytes;
     try {
       compressedBytes = await aesGcm.decrypt(
-        SecretBox(
-          cipherText,
-          nonce: nonce,
-          mac: Mac(macBytes),
-        ),
+        SecretBox(cipherText, nonce: nonce, mac: Mac(macBytes)),
         secretKey: SecretKey(fileKey),
         aad: header,
       );
     } catch (_) {
-      throw const BackupSecurityException('Wrong recovery key or damaged file.');
+      throw const BackupSecurityException(
+        'Wrong recovery key or damaged file.',
+      );
     }
 
     // Decompress gzip with 64 MB cap (C)
-    final decompressedBytes = _safeGzipDecode(compressedBytes, maxDecompressedSizeBytes);
+    final decompressedBytes = _safeGzipDecode(
+      compressedBytes,
+      maxDecompressedSizeBytes,
+    );
     final jsonString = utf8.decode(decompressedBytes);
     final manifest = BackupManifest.fromJsonString(jsonString);
     manifest.validate();
@@ -869,19 +911,25 @@ class BackupService {
     const int chunkSize = 16 * 1024;
     try {
       for (int i = 0; i < compressed.length; i += chunkSize) {
-        final end = (i + chunkSize < compressed.length) ? i + chunkSize : compressed.length;
+        final end = (i + chunkSize < compressed.length)
+            ? i + chunkSize
+            : compressed.length;
         inSink.add(compressed.sublist(i, end));
       }
       inSink.close();
     } catch (e) {
       if (e is BackupDecompressionBombException) rethrow;
-      throw const FormatException('Invalid or corrupted compressed backup payload.');
+      throw const FormatException(
+        'Invalid or corrupted compressed backup payload.',
+      );
     }
 
     return outSink.builder.takeBytes();
   }
 
   @visibleForTesting
-  static Uint8List safeGzipDecodeForTesting(List<int> compressed, int maxBytes) =>
-      _safeGzipDecode(compressed, maxBytes);
+  static Uint8List safeGzipDecodeForTesting(
+    List<int> compressed,
+    int maxBytes,
+  ) => _safeGzipDecode(compressed, maxBytes);
 }
