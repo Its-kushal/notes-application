@@ -11,6 +11,8 @@ import 'package:leaflock/features/locked_notes/presentation/screens/vault_recove
 import 'package:leaflock/features/locked_notes/presentation/screens/vault_recovery_screen.dart';
 import 'package:leaflock/features/locked_notes/presentation/screens/vault_setup_screen.dart';
 import 'package:leaflock/features/locked_notes/presentation/screens/vault_unlock_screen.dart';
+import 'package:leaflock/features/notes/domain/note.dart';
+import 'package:leaflock/features/notes/presentation/screens/note_editor_screen.dart';
 
 void main() {
   setUpAll(() {
@@ -748,6 +750,138 @@ void main() {
       },
     );
   });
+
+  group('Locked Note Editor Background & In-Place Unlock Barrier', () {
+    testWidgets(
+      'backgrounding while in locked note covers editor with VaultUnlockScreen barrier and back navigates to /',
+      (tester) async {
+        final vaultNotifier = _TestVaultNotifier(
+          hasVault: true,
+          isUnlocked: true,
+        );
+        final lockedNote = Note.create(
+          title: 'Secret Plans',
+          body: 'Top secret content here.',
+        ).copyWith(isLocked: true);
+
+        final router = GoRouter(
+          initialLocation: '/note/${lockedNote.id}',
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (_, _) =>
+                  const Scaffold(body: Text('HomeScreenContent')),
+            ),
+            GoRoute(
+              path: '/note/:id',
+              builder: (_, _) => NoteEditorScreen(note: lockedNote),
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          buildRouterApp(router: router, vaultNotifier: vaultNotifier),
+        );
+        await tester.pumpAndSettle();
+
+        // Note content is visible initially
+        expect(find.text('Secret Plans'), findsOneWidget);
+        expect(find.text('Top secret content here.'), findsOneWidget);
+        expect(find.text('Unlock notes'), findsNothing);
+
+        // Vault locks on backgrounding
+        vaultNotifier.lockVault();
+        await tester.pumpAndSettle();
+
+        // Unlock barrier is now visible on top of the note editor
+        expect(find.text('Unlock notes'), findsOneWidget);
+
+        // Pressing back on unlock barrier exits safely to /
+        final backButton = find.descendant(
+          of: find.byType(VaultUnlockScreen),
+          matching: find.byTooltip('Back'),
+        );
+        expect(backButton, findsOneWidget);
+        await tester.tap(backButton);
+        await tester.pumpAndSettle();
+
+        expect(find.text('HomeScreenContent'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'unlocking dismisses barrier and preserves note editor state and scroll offset',
+      (tester) async {
+        final vaultNotifier = _TestVaultNotifier(
+          hasVault: true,
+          isUnlocked: true,
+        );
+        final longBody = List.generate(
+          50,
+          (i) => 'Line $i of long confidential text',
+        ).join('\n');
+        final lockedNote = Note.create(
+          title: 'Long Secret Note',
+          body: longBody,
+        ).copyWith(isLocked: true);
+
+        final router = GoRouter(
+          initialLocation: '/note/${lockedNote.id}',
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (_, _) =>
+                  const Scaffold(body: Text('HomeScreenContent')),
+            ),
+            GoRoute(
+              path: '/note/:id',
+              builder: (_, _) => NoteEditorScreen(note: lockedNote),
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          buildRouterApp(router: router, vaultNotifier: vaultNotifier),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Long Secret Note'), findsOneWidget);
+
+        // Scroll down
+        await tester.drag(
+          find.byType(SingleChildScrollView),
+          const Offset(0, -300),
+        );
+        await tester.pumpAndSettle();
+
+        final scrollableBefore = tester.widget<SingleChildScrollView>(
+          find.byType(SingleChildScrollView),
+        );
+        final offsetBefore = scrollableBefore.controller!.offset;
+        expect(offsetBefore, greaterThan(100.0));
+
+        // Background app -> locks vault
+        vaultNotifier.lockVault();
+        await tester.pumpAndSettle();
+
+        expect(find.text('Unlock notes'), findsOneWidget);
+
+        // Unlock vault
+        await vaultNotifier.unlockVault('1234');
+        await tester.pumpAndSettle();
+
+        // Barrier dismissed
+        expect(find.text('Unlock notes'), findsNothing);
+        expect(find.text('Long Secret Note'), findsOneWidget);
+
+        // Scroll position is preserved
+        final scrollableAfter = tester.widget<SingleChildScrollView>(
+          find.byType(SingleChildScrollView),
+        );
+        expect(scrollableAfter.controller!.offset, equals(offsetBefore));
+      },
+    );
+  });
 }
 
 class _TestVaultNotifier extends ChangeNotifier implements VaultNotifier {
@@ -781,6 +915,12 @@ class _TestVaultNotifier extends ChangeNotifier implements VaultNotifier {
   void lockVault() {
     lockCount++;
     _testState = _testState.copyWith(isUnlocked: false);
+    notifyListeners();
+  }
+
+  @override
+  Future<void> unlockVault(String secret) async {
+    _testState = _testState.copyWith(isUnlocked: true);
     notifyListeners();
   }
 

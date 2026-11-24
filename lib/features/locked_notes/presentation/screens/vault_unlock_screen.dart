@@ -18,8 +18,9 @@ import '../widgets/vault_reset_cancelled_dialog.dart';
 
 class VaultUnlockScreen extends ConsumerStatefulWidget {
   final VoidCallback? onUnlocked;
+  final VoidCallback? onBack;
 
-  const VaultUnlockScreen({super.key, this.onUnlocked});
+  const VaultUnlockScreen({super.key, this.onUnlocked, this.onBack});
 
   @override
   ConsumerState<VaultUnlockScreen> createState() => _VaultUnlockScreenState();
@@ -122,10 +123,16 @@ class _VaultUnlockScreenState extends ConsumerState<VaultUnlockScreen> {
     }
 
     return VaultBackScope(
+      onBackStep: widget.onBack != null
+          ? () {
+              widget.onBack!();
+              return true;
+            }
+          : null,
       child: Scaffold(
         appBar: AppBar(
           title: Text(l10n.unlockNotes),
-          leading: const VaultBackButton(),
+          leading: VaultBackButton(onPressed: widget.onBack),
         ),
         body: SafeArea(
           child: SingleChildScrollView(

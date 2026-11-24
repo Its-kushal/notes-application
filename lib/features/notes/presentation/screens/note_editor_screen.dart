@@ -10,6 +10,7 @@ import '../../../../core/widgets/shared_widgets.dart';
 import '../../../../l10n/l10n_extension.dart';
 import '../../../export/export_service.dart';
 import '../../../locked_notes/presentation/controllers/vault_providers.dart';
+import '../../../locked_notes/presentation/screens/vault_unlock_screen.dart';
 import '../../../settings/presentation/controllers/settings_provider.dart';
 import '../../domain/note.dart';
 import '../controllers/notes_providers.dart';
@@ -28,6 +29,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
     with WidgetsBindingObserver {
   late final TextEditingController _titleController;
   late final TextEditingController _bodyController;
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
@@ -56,6 +58,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
     WidgetsBinding.instance.removeObserver(this);
     _titleController.dispose();
     _bodyController.dispose();
+    _scrollController.dispose();
     if (widget.note.isLocked) {
       SecurityWindowService.disableSecure();
     }
@@ -219,14 +222,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
   Widget build(BuildContext context) {
     final vaultNotifier = ref.watch(vaultProvider);
     final l10n = contextL10n(context);
-    if (widget.note.isLocked && !vaultNotifier.isUnlocked) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) context.go('/unlock');
-      });
-      return Scaffold(
-        body: Center(child: LoadingState(message: l10n.vaultLocked)),
-      );
-    }
+    final isVaultLocked = widget.note.isLocked && !vaultNotifier.isUnlocked;
 
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
@@ -237,412 +233,458 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
-        _onBack(context);
+        if (isVaultLocked) {
+          context.go('/');
+        } else {
+          _onBack(context);
+        }
       },
-      child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => _onBack(context),
-            tooltip: l10n.back,
-          ),
-          actions: [
-            // Mode toggle: Checklist <-> Plain text
-            IconButton(
-              icon: Icon(
-                notifier.note.isChecklistMode
-                    ? Icons.notes_outlined
-                    : Icons.checklist_outlined,
-              ),
-              tooltip: notifier.note.isChecklistMode
-                  ? l10n.switchToText
-                  : l10n.switchToChecklist,
-              onPressed: () {
-                notifier.toggleChecklistMode();
-                if (!notifier.note.isChecklistMode) {
-                  _bodyController.text = notifier.note.body;
-                }
-              },
-            ),
-            if (!notifier.note.isLocked) ...[
-              IconButton(
-                icon: Icon(
-                  notifier.note.isPinned
-                      ? Icons.push_pin
-                      : Icons.push_pin_outlined,
-                ),
-                color: notifier.note.isPinned ? AppColors.primary : null,
-                tooltip: notifier.note.isPinned ? l10n.unpin : l10n.pin,
-                onPressed: () => notifier.togglePin(),
-              ),
-              IconButton(
-                icon: const Icon(Icons.folder_outlined),
-                tooltip: l10n.moveToFolder,
-                onPressed: () => _showFolderPicker(context, notifier),
-              ),
-              IconButton(
-                icon: Icon(
-                  notifier.note.isArchived
-                      ? Icons.unarchive_outlined
-                      : Icons.archive_outlined,
-                ),
-                tooltip: notifier.note.isArchived
-                    ? l10n.unarchive
-                    : l10n.archive,
-                onPressed: () async {
-                  if (notifier.note.isArchived) {
-                    await ref
-                        .read(notesListProvider)
-                        .unarchiveNote(widget.note.id);
-                    if (context.mounted) {
-                      Navigator.of(context).pop();
-                      AppSnackBar.show(
-                        context,
-                        message: l10n.noteUnarchived,
-                        actionLabel: l10n.undo,
-                        onAction: () => ref
-                            .read(notesListProvider)
-                            .archiveNote(widget.note.id),
-                      );
-                    }
-                  } else {
-                    await ref
-                        .read(notesListProvider)
-                        .archiveNote(widget.note.id);
-                    if (context.mounted) {
-                      Navigator.of(context).pop();
-                      AppSnackBar.show(
-                        context,
-                        message: l10n.noteArchived,
-                        actionLabel: l10n.undo,
-                        onAction: () => ref
-                            .read(notesListProvider)
-                            .unarchiveNote(widget.note.id),
-                      );
-                    }
-                  }
-                },
-              ),
-              PopupMenuButton<int>(
-                icon: const Icon(Icons.palette_outlined),
-                tooltip: l10n.colorLabel,
-                onSelected: (colorIndex) => notifier.setColorLabel(colorIndex),
-                itemBuilder: (context) {
-                  return List.generate(AppColors.noteLabelColors.length, (i) {
-                    final color = AppColors.noteLabelColors[i];
-                    final labelName = AppColors.noteLabelNames[i];
-                    return PopupMenuItem<int>(
-                      value: i,
-                      child: Semantics(
-                        label: 'Color label: $labelName',
-                        child: Row(
-                          children: [
-                            Container(
-                              width: AppSpacing.xl,
-                              height: AppSpacing.xl,
-                              decoration: BoxDecoration(
-                                color: i == 0 ? AppColors.transparent : color,
-                                border: Border.all(
-                                  color: AppColors.lightBorder,
-                                  width: 1.5,
-                                ),
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            AppSpacing.hGapMd,
-                            Text(labelName),
-                          ],
-                        ),
-                      ),
-                    );
-                  });
-                },
-              ),
-              IconButton(
-                icon: const Icon(Icons.delete_outline),
-                tooltip: l10n.moveToTrash,
-                onPressed: () async {
-                  if (notifier.isEmptyContent) {
-                    await ref
-                        .read(notesRepositoryProvider)
-                        .deleteNotePermanently(widget.note.id);
-                    await ref.read(notesListProvider).loadNotes();
-                    if (context.mounted) {
-                      Navigator.of(context).pop();
-                    }
-                    return;
-                  }
-                  await ref.read(notesListProvider).trashNote(widget.note.id);
-                  if (context.mounted) {
-                    Navigator.of(context).pop();
-                    AppSnackBar.show(
-                      context,
-                      message: l10n.noteMovedToTrash,
-                      actionLabel: l10n.undo,
-                      onAction: () => ref
-                          .read(notesListProvider)
-                          .restoreNote(widget.note.id),
-                    );
-                  }
-                },
-              ),
-            ],
-            // Overflow Menu
-            PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert),
-              tooltip: l10n.moreOptions,
-              onSelected: (val) async {
-                if (val == 'export') {
-                  if (notifier.note.isLocked) return;
-                  _showExportModal(context, notifier.note);
-                } else if (val == 'lock') {
-                  await _handleLockNote(context, notifier);
-                } else if (val == 'unlock') {
-                  await _handleUnlockNote(context);
-                } else if (val == 'delete_locked') {
-                  _handleDeleteLockedNote(context);
-                }
-              },
-              itemBuilder: (ctx) {
-                if (notifier.note.isLocked) {
-                  return [
-                    PopupMenuItem(
-                      value: 'unlock',
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.lock_open,
-                            size: 20,
-                            color: AppColors.primary,
-                          ),
-                          const SizedBox(width: AppSpacing.md),
-                          Text(l10n.unlockNote),
-                        ],
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'delete_locked',
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.delete_forever,
-                            size: 20,
-                            color: AppColors.error,
-                          ),
-                          const SizedBox(width: AppSpacing.md),
-                          Text(
-                            l10n.deletePermanently,
-                            style: textTheme.bodyLarge?.copyWith(
-                              color: AppColors.error,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ];
-                }
-                return [
-                  PopupMenuItem(
-                    value: 'lock',
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.lock_outline,
-                          size: 20,
-                          color: AppColors.primary,
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Text(l10n.lockNote),
-                      ],
-                    ),
+      child: Stack(
+        children: [
+          FocusScope(
+            canRequestFocus: !isVaultLocked,
+            child: ExcludeSemantics(
+              excluding: isVaultLocked,
+              child: Scaffold(
+                appBar: AppBar(
+                  leading: IconButton(
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () => _onBack(context),
+                    tooltip: l10n.back,
                   ),
-                  PopupMenuItem(
-                    value: 'export',
-                    child: Row(
-                      children: [
-                        const Icon(Icons.ios_share_outlined, size: 20),
-                        const SizedBox(width: AppSpacing.md),
-                        Text(l10n.exportNote),
-                      ],
-                    ),
-                  ),
-                ];
-              },
-            ),
-          ],
-        ),
-        body: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xl,
-                  vertical: AppSpacing.md,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TextField(
-                      controller: _titleController,
-                      style: textTheme.headlineSmall,
-                      decoration: InputDecoration(
-                        hintText: l10n.noteTitleHint,
-                        filled: false,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.zero,
+                  actions: [
+                    // Mode toggle: Checklist <-> Plain text
+                    IconButton(
+                      icon: Icon(
+                        notifier.note.isChecklistMode
+                            ? Icons.notes_outlined
+                            : Icons.checklist_outlined,
                       ),
-                      onChanged: (val) {
-                        notifier.updateContent(title: val);
+                      tooltip: notifier.note.isChecklistMode
+                          ? l10n.switchToText
+                          : l10n.switchToChecklist,
+                      onPressed: () {
+                        notifier.toggleChecklistMode();
+                        if (!notifier.note.isChecklistMode) {
+                          _bodyController.text = notifier.note.body;
+                        }
                       },
                     ),
-                    AppSpacing.vGapMd,
-                    if (notifier.note.isChecklistMode) ...[
-                      if (notifier.checklistTotalCount > 0) ...[
-                        Row(
-                          children: [
-                            Expanded(
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(4),
-                                child: LinearProgressIndicator(
-                                  value: notifier.checklistTotalCount == 0
-                                      ? 0
-                                      : notifier.checklistCompletedCount /
-                                            notifier.checklistTotalCount,
-                                  minHeight: 6,
-                                  backgroundColor:
-                                      theme.colorScheme.surfaceContainerHighest,
-                                  valueColor:
-                                      const AlwaysStoppedAnimation<Color>(
-                                        AppColors.primary,
-                                      ),
-                                ),
-                              ),
-                            ),
-                            AppSpacing.hGapMd,
-                            Text(
-                              l10n.checklistProgress(
-                                notifier.checklistCompletedCount,
-                                notifier.checklistTotalCount,
-                              ),
-                              style: textTheme.labelMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
+                    if (!notifier.note.isLocked) ...[
+                      IconButton(
+                        icon: Icon(
+                          notifier.note.isPinned
+                              ? Icons.push_pin
+                              : Icons.push_pin_outlined,
                         ),
-                        AppSpacing.vGapSm,
-                      ],
-                      ChecklistEditorView(
-                        items: notifier.checklistItems,
-                        onItemChanged: (id, {text, isChecked}) {
-                          notifier.updateChecklistItem(
-                            id,
-                            text: text,
-                            isChecked: isChecked,
+                        color: notifier.note.isPinned
+                            ? AppColors.primary
+                            : null,
+                        tooltip: notifier.note.isPinned ? l10n.unpin : l10n.pin,
+                        onPressed: () => notifier.togglePin(),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.folder_outlined),
+                        tooltip: l10n.moveToFolder,
+                        onPressed: () => _showFolderPicker(context, notifier),
+                      ),
+                      IconButton(
+                        icon: Icon(
+                          notifier.note.isArchived
+                              ? Icons.unarchive_outlined
+                              : Icons.archive_outlined,
+                        ),
+                        tooltip: notifier.note.isArchived
+                            ? l10n.unarchive
+                            : l10n.archive,
+                        onPressed: () async {
+                          if (notifier.note.isArchived) {
+                            await ref
+                                .read(notesListProvider)
+                                .unarchiveNote(widget.note.id);
+                            if (context.mounted) {
+                              Navigator.of(context).pop();
+                              AppSnackBar.show(
+                                context,
+                                message: l10n.noteUnarchived,
+                                actionLabel: l10n.undo,
+                                onAction: () => ref
+                                    .read(notesListProvider)
+                                    .archiveNote(widget.note.id),
+                              );
+                            }
+                          } else {
+                            await ref
+                                .read(notesListProvider)
+                                .archiveNote(widget.note.id);
+                            if (context.mounted) {
+                              Navigator.of(context).pop();
+                              AppSnackBar.show(
+                                context,
+                                message: l10n.noteArchived,
+                                actionLabel: l10n.undo,
+                                onAction: () => ref
+                                    .read(notesListProvider)
+                                    .unarchiveNote(widget.note.id),
+                              );
+                            }
+                          }
+                        },
+                      ),
+                      PopupMenuButton<int>(
+                        icon: const Icon(Icons.palette_outlined),
+                        tooltip: l10n.colorLabel,
+                        onSelected: (colorIndex) =>
+                            notifier.setColorLabel(colorIndex),
+                        itemBuilder: (context) {
+                          return List.generate(
+                            AppColors.noteLabelColors.length,
+                            (i) {
+                              final color = AppColors.noteLabelColors[i];
+                              final labelName = AppColors.noteLabelNames[i];
+                              return PopupMenuItem<int>(
+                                value: i,
+                                child: Semantics(
+                                  label: 'Color label: $labelName',
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: AppSpacing.xl,
+                                        height: AppSpacing.xl,
+                                        decoration: BoxDecoration(
+                                          color: i == 0
+                                              ? AppColors.transparent
+                                              : color,
+                                          border: Border.all(
+                                            color: AppColors.lightBorder,
+                                            width: 1.5,
+                                          ),
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      AppSpacing.hGapMd,
+                                      Text(labelName),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
                           );
                         },
-                        onItemAdded: (index) {
-                          notifier.addChecklistItem(afterIndex: index);
-                        },
-                        onItemDeleted: (id) {
-                          notifier.deleteChecklistItem(id);
-                        },
-                        onItemReordered: (oldIndex, newIndex) {
-                          notifier.reorderChecklistItems(oldIndex, newIndex);
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        tooltip: l10n.moveToTrash,
+                        onPressed: () async {
+                          if (notifier.isEmptyContent) {
+                            await ref
+                                .read(notesRepositoryProvider)
+                                .deleteNotePermanently(widget.note.id);
+                            await ref.read(notesListProvider).loadNotes();
+                            if (context.mounted) {
+                              Navigator.of(context).pop();
+                            }
+                            return;
+                          }
+                          await ref
+                              .read(notesListProvider)
+                              .trashNote(widget.note.id);
+                          if (context.mounted) {
+                            Navigator.of(context).pop();
+                            AppSnackBar.show(
+                              context,
+                              message: l10n.noteMovedToTrash,
+                              actionLabel: l10n.undo,
+                              onAction: () => ref
+                                  .read(notesListProvider)
+                                  .restoreNote(widget.note.id),
+                            );
+                          }
                         },
                       ),
-                    ] else
-                      TextField(
-                        controller: _bodyController,
-                        style: textTheme.bodyLarge,
-                        maxLines: null,
-                        keyboardType: TextInputType.multiline,
-                        decoration: InputDecoration(
-                          hintText: l10n.noteBodyHint,
-                          filled: false,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          contentPadding: EdgeInsets.zero,
+                    ],
+                    // Overflow Menu
+                    PopupMenuButton<String>(
+                      icon: const Icon(Icons.more_vert),
+                      tooltip: l10n.moreOptions,
+                      onSelected: (val) async {
+                        if (val == 'export') {
+                          if (notifier.note.isLocked) return;
+                          _showExportModal(context, notifier.note);
+                        } else if (val == 'lock') {
+                          await _handleLockNote(context, notifier);
+                        } else if (val == 'unlock') {
+                          await _handleUnlockNote(context);
+                        } else if (val == 'delete_locked') {
+                          _handleDeleteLockedNote(context);
+                        }
+                      },
+                      itemBuilder: (ctx) {
+                        if (notifier.note.isLocked) {
+                          return [
+                            PopupMenuItem(
+                              value: 'unlock',
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.lock_open,
+                                    size: 20,
+                                    color: AppColors.primary,
+                                  ),
+                                  const SizedBox(width: AppSpacing.md),
+                                  Text(l10n.unlockNote),
+                                ],
+                              ),
+                            ),
+                            PopupMenuItem(
+                              value: 'delete_locked',
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.delete_forever,
+                                    size: 20,
+                                    color: AppColors.error,
+                                  ),
+                                  const SizedBox(width: AppSpacing.md),
+                                  Text(
+                                    l10n.deletePermanently,
+                                    style: textTheme.bodyLarge?.copyWith(
+                                      color: AppColors.error,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ];
+                        }
+                        return [
+                          PopupMenuItem(
+                            value: 'lock',
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.lock_outline,
+                                  size: 20,
+                                  color: AppColors.primary,
+                                ),
+                                const SizedBox(width: AppSpacing.md),
+                                Text(l10n.lockNote),
+                              ],
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'export',
+                            child: Row(
+                              children: [
+                                const Icon(Icons.ios_share_outlined, size: 20),
+                                const SizedBox(width: AppSpacing.md),
+                                Text(l10n.exportNote),
+                              ],
+                            ),
+                          ),
+                        ];
+                      },
+                    ),
+                  ],
+                ),
+                body: Column(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        controller: _scrollController,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xl,
+                          vertical: AppSpacing.md,
                         ),
-                        onChanged: (val) {
-                          notifier.updateContent(body: val);
-                        },
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            TextField(
+                              controller: _titleController,
+                              style: textTheme.headlineSmall,
+                              decoration: InputDecoration(
+                                hintText: l10n.noteTitleHint,
+                                filled: false,
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                              onChanged: (val) {
+                                notifier.updateContent(title: val);
+                              },
+                            ),
+                            AppSpacing.vGapMd,
+                            if (notifier.note.isChecklistMode) ...[
+                              if (notifier.checklistTotalCount > 0) ...[
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(4),
+                                        child: LinearProgressIndicator(
+                                          value:
+                                              notifier.checklistTotalCount == 0
+                                              ? 0
+                                              : notifier.checklistCompletedCount /
+                                                    notifier
+                                                        .checklistTotalCount,
+                                          minHeight: 6,
+                                          backgroundColor: theme
+                                              .colorScheme
+                                              .surfaceContainerHighest,
+                                          valueColor:
+                                              const AlwaysStoppedAnimation<
+                                                Color
+                                              >(AppColors.primary),
+                                        ),
+                                      ),
+                                    ),
+                                    AppSpacing.hGapMd,
+                                    Text(
+                                      l10n.checklistProgress(
+                                        notifier.checklistCompletedCount,
+                                        notifier.checklistTotalCount,
+                                      ),
+                                      style: textTheme.labelMedium?.copyWith(
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                AppSpacing.vGapSm,
+                              ],
+                              ChecklistEditorView(
+                                items: notifier.checklistItems,
+                                onItemChanged: (id, {text, isChecked}) {
+                                  notifier.updateChecklistItem(
+                                    id,
+                                    text: text,
+                                    isChecked: isChecked,
+                                  );
+                                },
+                                onItemAdded: (index) {
+                                  notifier.addChecklistItem(afterIndex: index);
+                                },
+                                onItemDeleted: (id) {
+                                  notifier.deleteChecklistItem(id);
+                                },
+                                onItemReordered: (oldIndex, newIndex) {
+                                  notifier.reorderChecklistItems(
+                                    oldIndex,
+                                    newIndex,
+                                  );
+                                },
+                              ),
+                            ] else
+                              TextField(
+                                controller: _bodyController,
+                                style: textTheme.bodyLarge,
+                                maxLines: null,
+                                keyboardType: TextInputType.multiline,
+                                decoration: InputDecoration(
+                                  hintText: l10n.noteBodyHint,
+                                  filled: false,
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  contentPadding: EdgeInsets.zero,
+                                ),
+                                onChanged: (val) {
+                                  notifier.updateContent(body: val);
+                                },
+                              ),
+                          ],
+                        ),
                       ),
+                    ),
+                    // Bottom Status Bar
+                    Container(
+                      decoration: BoxDecoration(
+                        border: Border(
+                          top: BorderSide(
+                            color: theme.colorScheme.outlineVariant,
+                            width: 0.5,
+                          ),
+                        ),
+                        color: theme.colorScheme.surface,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.xl,
+                        vertical: AppSpacing.sm,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          if (settings.showTimestamps)
+                            Text(
+                              l10n.editedAtDate(
+                                _formatLastEdited(notifier.note.updatedAt),
+                              ),
+                              style: textTheme.bodySmall,
+                            )
+                          else
+                            const SizedBox.shrink(),
+                          Row(
+                            children: [
+                              // Autosave Indicator ("Saving..." / "Saved" / "Unsaved")
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  end: AppSpacing.sm,
+                                ),
+                                child: notifier.isSaving
+                                    ? Text(
+                                        l10n.savingStatus,
+                                        style: textTheme.bodySmall?.copyWith(
+                                          color: AppColors.primary,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      )
+                                    : notifier.isDirty
+                                    ? Text(
+                                        l10n.unsavedStatus,
+                                        style: textTheme.bodySmall?.copyWith(
+                                          color: AppColors.warning,
+                                        ),
+                                      )
+                                    : Text(
+                                        l10n.savedStatus,
+                                        style: textTheme.bodySmall?.copyWith(
+                                          color: theme
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                        ),
+                                      ),
+                              ),
+                              if (settings.showWordCount)
+                                Text(
+                                  l10n.wordsCount(notifier.wordCount),
+                                  style: textTheme.bodySmall,
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
             ),
-            // Bottom Status Bar
-            Container(
-              decoration: BoxDecoration(
-                border: Border(
-                  top: BorderSide(
-                    color: theme.colorScheme.outlineVariant,
-                    width: 0.5,
-                  ),
-                ),
-                color: theme.colorScheme.surface,
-              ),
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.xl,
-                vertical: AppSpacing.sm,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  if (settings.showTimestamps)
-                    Text(
-                      l10n.editedAtDate(
-                        _formatLastEdited(notifier.note.updatedAt),
-                      ),
-                      style: textTheme.bodySmall,
-                    )
-                  else
-                    const SizedBox.shrink(),
-                  Row(
-                    children: [
-                      // Autosave Indicator ("Saving..." / "Saved" / "Unsaved")
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(
-                          end: AppSpacing.sm,
-                        ),
-                        child: notifier.isSaving
-                            ? Text(
-                                l10n.savingStatus,
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              )
-                            : notifier.isDirty
-                            ? Text(
-                                l10n.unsavedStatus,
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: AppColors.warning,
-                                ),
-                              )
-                            : Text(
-                                l10n.savedStatus,
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                      ),
-                      if (settings.showWordCount)
-                        Text(
-                          l10n.wordsCount(notifier.wordCount),
-                          style: textTheme.bodySmall,
-                        ),
-                    ],
-                  ),
-                ],
+          ),
+          if (isVaultLocked)
+            Positioned.fill(
+              child: VaultUnlockScreen(
+                onUnlocked: () {
+                  // Vault is unlocked; provider notification rebuilds NoteEditorScreen
+                  // and dismisses this overlay without losing scroll or cursor state.
+                },
+                onBack: () {
+                  context.go('/');
+                },
               ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
