@@ -12,6 +12,7 @@ import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/loading_state.dart';
 import '../../../../l10n/l10n_extension.dart';
 import '../../../notes/domain/note.dart';
+import '../../../notes/domain/note_restore_state.dart';
 import '../../../notes/presentation/widgets/notes_empty_view.dart';
 import '../../../settings/presentation/controllers/settings_provider.dart';
 import '../../domain/locked_note_header.dart';
@@ -206,6 +207,10 @@ class _LockedNotesListScreenState extends ConsumerState<LockedNotesListScreen>
   }
 
   Future<void> _handleCardTap(LockedNoteHeader header) async {
+    final activeQuery = (_isSearchOpen && _searchQuery.trim().isNotEmpty)
+        ? _searchQuery.trim()
+        : null;
+
     Note? note;
     try {
       final dynamic notifier = ref.read(lockedNotesProvider.notifier);
@@ -226,7 +231,12 @@ class _LockedNotesListScreenState extends ConsumerState<LockedNotesListScreen>
     }
 
     if (mounted && note != null) {
-      await context.push('/note/${note.id}', extra: note);
+      await context.push(
+        '/note/${note.id}',
+        extra: activeQuery != null
+            ? NoteEditorLaunchArgs(note: note, searchQuery: activeQuery)
+            : note,
+      );
       if (mounted) {
         await ref.read(lockedNotesProvider.notifier).loadLockedNotes();
         if (_isSearchOpen && _searchQuery.isNotEmpty) {
@@ -244,14 +254,19 @@ class _LockedNotesListScreenState extends ConsumerState<LockedNotesListScreen>
       if (_isSearchOpen) {
         _purgeSearch();
       }
-      // Vault was locked (e.g. backgrounded or timeout) -> return to home or prompt
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          try {
-            context.go('/unlock');
-          } catch (_) {}
-        }
-      });
+      final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? true;
+      if (isCurrentRoute) {
+        // Vault was locked while on the locked notes list -> return to unlock.
+        // When a locked note editor is pushed above this route, leave it on top
+        // so its inline VaultUnlockScreen overlay preserves scroll/cursor state.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) {
+            try {
+              context.go('/unlock');
+            } catch (_) {}
+          }
+        });
+      }
       return Scaffold(
         body: Center(child: LoadingState(message: l10n.vaultLocked)),
       );

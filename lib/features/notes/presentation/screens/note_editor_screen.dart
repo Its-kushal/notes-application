@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,7 +7,9 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/crypto/security_window_service.dart';
+import '../../../../core/services/editor_session_service.dart';
 import '../../../../core/theme/spacing.dart';
+import '../../../../core/utils/search_match_utils.dart';
 import '../../../../core/widgets/shared_widgets.dart';
 import '../../../../l10n/l10n_extension.dart';
 import '../../../export/export_service.dart';
@@ -13,13 +17,21 @@ import '../../../locked_notes/presentation/controllers/vault_providers.dart';
 import '../../../locked_notes/presentation/screens/vault_unlock_screen.dart';
 import '../../../settings/presentation/controllers/settings_provider.dart';
 import '../../domain/note.dart';
+import '../../domain/note_restore_state.dart';
 import '../controllers/notes_providers.dart';
 import '../widgets/checklist_editor_view.dart';
 
 class NoteEditorScreen extends ConsumerStatefulWidget {
   final Note note;
+  final String? initialSearchQuery;
+  final NoteRestoreState? initialRestoreState;
 
-  const NoteEditorScreen({super.key, required this.note});
+  const NoteEditorScreen({
+    super.key,
+    required this.note,
+    this.initialSearchQuery,
+    this.initialRestoreState,
+  });
 
   @override
   ConsumerState<NoteEditorScreen> createState() => _NoteEditorScreenState();
@@ -27,19 +39,334 @@ class NoteEditorScreen extends ConsumerStatefulWidget {
 
 class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
     with WidgetsBindingObserver {
-  late final TextEditingController _titleController;
-  late final TextEditingController _bodyController;
+  late final SearchHighlightController _titleController;
+  late final SearchHighlightController _bodyController;
+  final FocusNode _titleFocusNode = FocusNode();
+  final FocusNode _bodyFocusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
+  final ChecklistEditorController _checklistController =
+      ChecklistEditorController();
+  final GlobalKey _scrollContentKey = GlobalKey();
+  final GlobalKey _bodyFieldKey = GlobalKey();
+
+  String? _activeHighlightQuery;
+  NoteRestoreState? _inMemorySnapshot;
+  bool _wasVaultLocked = false;
+  bool _isAppInBackground = false;
+  bool _suppressSessionSync = false;
+  NoteEditorFieldTarget? _lastActiveField;
+  String? _lastActiveChecklistItemId;
+  Timer? _sessionSyncTimer;
+  EditorSessionService? _sessionService;
+
+  static String? _normalizeSearchQuery(String? query) {
+    if (query == null) return null;
+    final trimmed = query.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _titleController = TextEditingController(text: widget.note.title);
-    _bodyController = TextEditingController(text: widget.note.body);
+    _activeHighlightQuery = _normalizeSearchQuery(widget.initialSearchQuery);
+    _titleController = SearchHighlightController(
+      text: widget.note.title,
+      highlightQuery: _activeHighlightQuery,
+    );
+    _bodyController = SearchHighlightController(
+      text: widget.note.body,
+      highlightQuery: _activeHighlightQuery,
+    );
     if (widget.note.isLocked) {
       SecurityWindowService.enableSecure();
     }
+
+    _titleFocusNode.addListener(_onTitleFocusChanged);
+    _bodyFocusNode.addListener(_onBodyFocusChanged);
+    _titleController.addListener(_onSelectionOrTextChanged);
+    _bodyController.addListener(_onSelectionOrTextChanged);
+    _scrollController.addListener(_scheduleSessionSync);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final restore = widget.initialRestoreState;
+      if (restore != null) {
+        _applyRestoreState(restore);
+      } else if (_activeHighlightQuery != null) {
+        _jumpToFirstSearchMatch(_activeHighlightQuery!);
+      }
+      _syncRestoreStateNow();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final service = ref.read(editorSessionServiceProvider);
+    if (_sessionService != service) {
+      _sessionService?.unregisterActiveEditorFlush(_flushOnPauseOrLock);
+      _sessionService = service;
+      _sessionService?.registerActiveEditorFlush(_flushOnPauseOrLock);
+    }
+  }
+
+  void _onTitleFocusChanged() {
+    if (_titleFocusNode.hasFocus) {
+      _lastActiveField = NoteEditorFieldTarget.title;
+    }
+    _scheduleSessionSync();
+  }
+
+  void _onBodyFocusChanged() {
+    if (_bodyFocusNode.hasFocus) {
+      _lastActiveField = NoteEditorFieldTarget.body;
+    }
+    _scheduleSessionSync();
+  }
+
+  void _onSelectionOrTextChanged() {
+    if (_titleFocusNode.hasFocus) {
+      _lastActiveField = NoteEditorFieldTarget.title;
+    } else if (_bodyFocusNode.hasFocus) {
+      _lastActiveField = NoteEditorFieldTarget.body;
+    }
+    _scheduleSessionSync();
+  }
+
+  void _scheduleSessionSync() {
+    if (_suppressSessionSync) return;
+    _sessionSyncTimer?.cancel();
+    _sessionSyncTimer = Timer(const Duration(milliseconds: 150), () {
+      if (mounted && !_suppressSessionSync) {
+        _syncRestoreStateNow();
+      }
+    });
+  }
+
+  void _syncRestoreStateNow() {
+    if (_suppressSessionSync || _wasVaultLocked) return;
+    _sessionService?.setActiveNoteRestoreState(_captureCurrentState());
+  }
+
+  void _clearActiveSessionState() {
+    _suppressSessionSync = true;
+    _sessionSyncTimer?.cancel();
+    _inMemorySnapshot = null;
+    _sessionService?.unregisterActiveEditorFlush(_flushOnPauseOrLock);
+    _sessionService?.setActiveNoteRestoreState(null);
+  }
+
+  void _clearSearchHighlights() {
+    if (_activeHighlightQuery == null) return;
+    setState(() {
+      _activeHighlightQuery = null;
+    });
+    _titleController.clearHighlight();
+    _bodyController.clearHighlight();
+  }
+
+  NoteRestoreState _captureCurrentState() {
+    final scrollOffset = _scrollController.hasClients
+        ? _scrollController.offset
+        : 0.0;
+    final notifier = ref.read(noteEditorProvider(widget.note));
+
+    NoteEditorFieldTarget? target;
+    String? checklistItemId;
+    int selectionBase = -1;
+    int selectionExtent = -1;
+    bool wasEditing = false;
+
+    if (_titleFocusNode.hasFocus) {
+      target = NoteEditorFieldTarget.title;
+      selectionBase = _titleController.selection.baseOffset;
+      selectionExtent = _titleController.selection.extentOffset;
+      wasEditing = true;
+    } else if (_bodyFocusNode.hasFocus) {
+      target = NoteEditorFieldTarget.body;
+      selectionBase = _bodyController.selection.baseOffset;
+      selectionExtent = _bodyController.selection.extentOffset;
+      wasEditing = true;
+    } else if (notifier.note.isChecklistMode) {
+      final snap = _checklistController.captureActiveItemState(
+        fallbackItemId: _lastActiveChecklistItemId,
+      );
+      if (snap != null) {
+        target = NoteEditorFieldTarget.checklistItem;
+        checklistItemId = snap.itemId;
+        selectionBase = snap.selection.baseOffset;
+        selectionExtent = snap.selection.extentOffset;
+        wasEditing = snap.hasFocus;
+      }
+    } else if (_lastActiveField == NoteEditorFieldTarget.title) {
+      target = NoteEditorFieldTarget.title;
+      selectionBase = _titleController.selection.baseOffset;
+      selectionExtent = _titleController.selection.extentOffset;
+    } else if (_lastActiveField == NoteEditorFieldTarget.body) {
+      target = NoteEditorFieldTarget.body;
+      selectionBase = _bodyController.selection.baseOffset;
+      selectionExtent = _bodyController.selection.extentOffset;
+    }
+
+    return NoteRestoreState(
+      noteId: widget.note.id,
+      isLocked: widget.note.isLocked,
+      scrollOffset: scrollOffset,
+      focusedTarget: target,
+      checklistItemId: checklistItemId,
+      selectionBase: selectionBase,
+      selectionExtent: selectionExtent,
+      wasEditing: wasEditing,
+    );
+  }
+
+  Future<void> _applyRestoreState(NoteRestoreState restore) async {
+    if (!mounted) return;
+
+    if (_scrollController.hasClients) {
+      final maxExtent = _scrollController.position.maxScrollExtent;
+      final clampedOffset = restore.scrollOffset.clamp(0.0, maxExtent);
+      if ((_scrollController.offset - clampedOffset).abs() > 0.5) {
+        _scrollController.jumpTo(clampedOffset);
+      }
+    }
+
+    if (restore.focusedTarget == NoteEditorFieldTarget.title) {
+      _lastActiveField = NoteEditorFieldTarget.title;
+      if (restore.selectionBase >= 0) {
+        final len = _titleController.text.length;
+        _titleController.selection = TextSelection(
+          baseOffset: restore.selectionBase.clamp(0, len),
+          extentOffset: (restore.selectionExtent >= 0
+                  ? restore.selectionExtent
+                  : restore.selectionBase)
+              .clamp(0, len),
+        );
+      }
+      if (restore.wasEditing) {
+        _titleFocusNode.requestFocus();
+      }
+    } else if (restore.focusedTarget == NoteEditorFieldTarget.body) {
+      _lastActiveField = NoteEditorFieldTarget.body;
+      if (restore.selectionBase >= 0) {
+        final len = _bodyController.text.length;
+        _bodyController.selection = TextSelection(
+          baseOffset: restore.selectionBase.clamp(0, len),
+          extentOffset: (restore.selectionExtent >= 0
+                  ? restore.selectionExtent
+                  : restore.selectionBase)
+              .clamp(0, len),
+        );
+      }
+      if (restore.wasEditing) {
+        _bodyFocusNode.requestFocus();
+      }
+    } else if (restore.focusedTarget == NoteEditorFieldTarget.checklistItem &&
+        restore.checklistItemId != null) {
+      final itemId = restore.checklistItemId!;
+      _lastActiveField = NoteEditorFieldTarget.checklistItem;
+      _lastActiveChecklistItemId = itemId;
+      if (restore.selectionBase >= 0) {
+        _checklistController.setItemSelection(
+          itemId,
+          TextSelection(
+            baseOffset: restore.selectionBase,
+            extentOffset: restore.selectionExtent >= 0
+                ? restore.selectionExtent
+                : restore.selectionBase,
+          ),
+        );
+      }
+      if (restore.wasEditing) {
+        _checklistController.requestItemFocus(itemId);
+      }
+    }
+  }
+
+  Future<void> _jumpToFirstSearchMatch(String query) async {
+    if (!mounted) return;
+    final notifier = ref.read(noteEditorProvider(widget.note));
+
+    if (notifier.note.isChecklistMode) {
+      for (final item in notifier.checklistItems) {
+        final matches = findSearchMatchRanges(item.text, query);
+        if (matches.isNotEmpty) {
+          final first = matches.first;
+          await _checklistController.scrollToItem(item.id, alignment: 0.25);
+          if (!mounted) return;
+          _checklistController.setItemSelection(
+            item.id,
+            TextSelection.collapsed(offset: first.start),
+          );
+          _lastActiveField = NoteEditorFieldTarget.checklistItem;
+          _lastActiveChecklistItemId = item.id;
+          return;
+        }
+      }
+    } else {
+      final bodyMatches = findSearchMatchRanges(_bodyController.text, query);
+      if (bodyMatches.isNotEmpty) {
+        final first = bodyMatches.first;
+        _scrollToBodyOffset(first.start);
+        _bodyController.selection = TextSelection.collapsed(offset: first.start);
+        _lastActiveField = NoteEditorFieldTarget.body;
+        return;
+      }
+    }
+
+    final titleMatches = findSearchMatchRanges(_titleController.text, query);
+    if (titleMatches.isNotEmpty) {
+      final first = titleMatches.first;
+      _titleController.selection = TextSelection.collapsed(offset: first.start);
+      _lastActiveField = NoteEditorFieldTarget.title;
+    }
+  }
+
+  void _scrollToBodyOffset(int charOffset) {
+    if (!_scrollController.hasClients) return;
+    final bodyBox =
+        _bodyFieldKey.currentContext?.findRenderObject() as RenderBox?;
+    final contentBox =
+        _scrollContentKey.currentContext?.findRenderObject() as RenderBox?;
+    if (bodyBox == null || contentBox == null) return;
+
+    final bodyTopInScroll = bodyBox
+        .localToGlobal(Offset.zero, ancestor: contentBox)
+        .dy;
+    final textStyle = Theme.of(context).textTheme.bodyLarge;
+    final painter = TextPainter(
+      text: TextSpan(text: _bodyController.text, style: textStyle),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: bodyBox.size.width);
+
+    final caretOffset = painter.getOffsetForCaret(
+      TextPosition(offset: charOffset.clamp(0, _bodyController.text.length)),
+      Rect.zero,
+    );
+    painter.dispose();
+
+    final viewportHeight = _scrollController.position.viewportDimension;
+    final rawTarget = bodyTopInScroll + caretOffset.dy - viewportHeight * 0.25;
+    final clampedTarget = rawTarget.clamp(
+      0.0,
+      _scrollController.position.maxScrollExtent,
+    );
+    _scrollController.jumpTo(clampedTarget);
+  }
+
+  void _flushOnPauseOrLock() {
+    if (!mounted) return;
+    final vaultUnlocked =
+        !widget.note.isLocked || ref.read(vaultProvider).isUnlocked;
+    if (vaultUnlocked) {
+      _inMemorySnapshot = _captureCurrentState();
+      _sessionService?.setActiveNoteRestoreState(_inMemorySnapshot);
+    }
+    // Flush autosave immediately when app loses focus or before vault lock clears key.
+    ref.read(noteEditorProvider(widget.note)).saveImmediately();
+    ref.read(notesListProvider).loadNotes();
   }
 
   @override
@@ -47,15 +374,28 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden) {
-      // Flush autosave immediately when app loses focus or backgrounds
-      ref.read(noteEditorProvider(widget.note)).saveImmediately();
-      ref.read(notesListProvider).loadNotes();
+      _isAppInBackground = true;
+      _flushOnPauseOrLock();
+    } else if (state == AppLifecycleState.resumed) {
+      _isAppInBackground = false;
     }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _sessionSyncTimer?.cancel();
+    _sessionService?.unregisterActiveEditorFlush(_flushOnPauseOrLock);
+    if (!_isAppInBackground && !_suppressSessionSync) {
+      _sessionService?.setActiveNoteRestoreState(null);
+    }
+    _titleFocusNode.removeListener(_onTitleFocusChanged);
+    _bodyFocusNode.removeListener(_onBodyFocusChanged);
+    _titleController.removeListener(_onSelectionOrTextChanged);
+    _bodyController.removeListener(_onSelectionOrTextChanged);
+    _scrollController.removeListener(_scheduleSessionSync);
+    _titleFocusNode.dispose();
+    _bodyFocusNode.dispose();
     _titleController.dispose();
     _bodyController.dispose();
     _scrollController.dispose();
@@ -66,6 +406,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
   }
 
   void _onBack(BuildContext context) async {
+    _clearActiveSessionState();
     // Flush autosave before navigating back
     await ref.read(noteEditorProvider(widget.note)).saveImmediately();
     await ref.read(notesListProvider).loadNotes();
@@ -224,6 +565,22 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
     final l10n = contextL10n(context);
     final isVaultLocked = widget.note.isLocked && !vaultNotifier.isUnlocked;
 
+    if (isVaultLocked && !_wasVaultLocked) {
+      _inMemorySnapshot ??= _captureCurrentState();
+      _sessionService?.setActiveNoteRestoreState(_inMemorySnapshot);
+    } else if (!isVaultLocked && _wasVaultLocked) {
+      final snapshot = _inMemorySnapshot;
+      _inMemorySnapshot = null;
+      if (snapshot != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            _applyRestoreState(snapshot);
+          }
+        });
+      }
+    }
+    _wasVaultLocked = isVaultLocked;
+
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
     final notifier = ref.watch(noteEditorProvider(widget.note));
@@ -234,6 +591,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
         if (isVaultLocked) {
+          _clearActiveSessionState();
           context.go('/');
         } else {
           _onBack(context);
@@ -264,6 +622,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
                           ? l10n.switchToText
                           : l10n.switchToChecklist,
                       onPressed: () {
+                        _clearSearchHighlights();
                         notifier.toggleChecklistMode();
                         if (!notifier.note.isChecklistMode) {
                           _bodyController.text = notifier.note.body;
@@ -303,6 +662,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
                                 .read(notesListProvider)
                                 .unarchiveNote(widget.note.id);
                             if (context.mounted) {
+                              _clearActiveSessionState();
                               Navigator.of(context).pop();
                               AppSnackBar.show(
                                 context,
@@ -318,6 +678,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
                                 .read(notesListProvider)
                                 .archiveNote(widget.note.id);
                             if (context.mounted) {
+                              _clearActiveSessionState();
                               Navigator.of(context).pop();
                               AppSnackBar.show(
                                 context,
@@ -382,6 +743,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
                                 .deleteNotePermanently(widget.note.id);
                             await ref.read(notesListProvider).loadNotes();
                             if (context.mounted) {
+                              _clearActiveSessionState();
                               Navigator.of(context).pop();
                             }
                             return;
@@ -390,6 +752,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
                               .read(notesListProvider)
                               .trashNote(widget.note.id);
                           if (context.mounted) {
+                            _clearActiveSessionState();
                             Navigator.of(context).pop();
                             AppSnackBar.show(
                               context,
@@ -497,10 +860,12 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
                           vertical: AppSpacing.md,
                         ),
                         child: Column(
+                          key: _scrollContentKey,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             TextField(
                               controller: _titleController,
+                              focusNode: _titleFocusNode,
                               style: textTheme.headlineSmall,
                               decoration: InputDecoration(
                                 hintText: l10n.noteTitleHint,
@@ -511,6 +876,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
                                 contentPadding: EdgeInsets.zero,
                               ),
                               onChanged: (val) {
+                                _clearSearchHighlights();
                                 notifier.updateContent(title: val);
                               },
                             ),
@@ -557,7 +923,23 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
                               ],
                               ChecklistEditorView(
                                 items: notifier.checklistItems,
+                                highlightQuery: _activeHighlightQuery,
+                                controller: _checklistController,
+                                onFocusOrSelectionChanged: () {
+                                  final snap = _checklistController
+                                      .captureActiveItemState(
+                                        fallbackItemId:
+                                            _lastActiveChecklistItemId,
+                                      );
+                                  if (snap != null) {
+                                    _lastActiveField =
+                                        NoteEditorFieldTarget.checklistItem;
+                                    _lastActiveChecklistItemId = snap.itemId;
+                                  }
+                                  _scheduleSessionSync();
+                                },
                                 onItemChanged: (id, {text, isChecked}) {
+                                  _clearSearchHighlights();
                                   notifier.updateChecklistItem(
                                     id,
                                     text: text,
@@ -565,12 +947,15 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
                                   );
                                 },
                                 onItemAdded: (index) {
+                                  _clearSearchHighlights();
                                   notifier.addChecklistItem(afterIndex: index);
                                 },
                                 onItemDeleted: (id) {
+                                  _clearSearchHighlights();
                                   notifier.deleteChecklistItem(id);
                                 },
                                 onItemReordered: (oldIndex, newIndex) {
+                                  _clearSearchHighlights();
                                   notifier.reorderChecklistItems(
                                     oldIndex,
                                     newIndex,
@@ -579,7 +964,9 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
                               ),
                             ] else
                               TextField(
+                                key: _bodyFieldKey,
                                 controller: _bodyController,
+                                focusNode: _bodyFocusNode,
                                 style: textTheme.bodyLarge,
                                 maxLines: null,
                                 keyboardType: TextInputType.multiline,
@@ -592,6 +979,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
                                   contentPadding: EdgeInsets.zero,
                                 ),
                                 onChanged: (val) {
+                                  _clearSearchHighlights();
                                   notifier.updateContent(body: val);
                                 },
                               ),
@@ -680,6 +1068,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
                   // and dismisses this overlay without losing scroll or cursor state.
                 },
                 onBack: () {
+                  _clearActiveSessionState();
                   context.go('/');
                 },
               ),
@@ -743,6 +1132,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
     await ref.read(notesListProvider).loadNotes();
 
     if (context.mounted) {
+      _clearActiveSessionState();
       AppSnackBar.show(context, message: l10n.noteLocked);
       Navigator.of(context).pop();
     }
@@ -757,6 +1147,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
     await ref.read(notesListProvider).loadNotes();
 
     if (context.mounted) {
+      _clearActiveSessionState();
       AppSnackBar.show(context, message: l10n.noteUnlocked);
       Navigator.of(context).pop();
     }
@@ -781,6 +1172,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen>
                   .read(notesRepositoryProvider)
                   .deleteLockedNotePermanently(widget.note.id);
               if (context.mounted) {
+                _clearActiveSessionState();
                 AppSnackBar.show(context, message: l10n.lockedNoteDeleted);
                 Navigator.of(context).pop();
               }

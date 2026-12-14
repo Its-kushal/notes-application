@@ -8,6 +8,7 @@ import '../../../../core/widgets/shared_widgets.dart';
 import '../../../../l10n/l10n_extension.dart';
 import '../../domain/folder.dart';
 import '../../domain/note.dart';
+import '../../domain/note_restore_state.dart';
 import '../../domain/note_sort.dart';
 import '../controllers/notes_providers.dart';
 import '../widgets/note_card.dart';
@@ -39,7 +40,13 @@ class _NotesListScreenState extends ConsumerState<NotesListScreen> {
   }
 
   void _navigateToEditNote(Note note) {
-    context.push('/note/${note.id}', extra: note);
+    final query = ref.read(notesListProvider).searchQuery.trim();
+    context.push(
+      '/note/${note.id}',
+      extra: query.isEmpty
+          ? note
+          : NoteEditorLaunchArgs(note: note, searchQuery: query),
+    );
   }
 
   void _showSortDialog(BuildContext context, NotesListNotifier notifier) {
