@@ -12,9 +12,22 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
 
 class MainActivity : FlutterActivity() {
+    companion object {
+        private const val RESTORE_KEY_NOTE_ID = "leaflock_restore_note_id"
+        private const val RESTORE_KEY_IS_LOCKED = "leaflock_restore_is_locked"
+        private const val RESTORE_KEY_SCROLL_OFFSET = "leaflock_restore_scroll_offset"
+        private const val RESTORE_KEY_FOCUSED_TARGET = "leaflock_restore_focused_target"
+        private const val RESTORE_KEY_CHECKLIST_ITEM_ID = "leaflock_restore_checklist_item_id"
+        private const val RESTORE_KEY_SELECTION_BASE = "leaflock_restore_selection_base"
+        private const val RESTORE_KEY_SELECTION_EXTENT = "leaflock_restore_selection_extent"
+        private const val RESTORE_KEY_WAS_EDITING = "leaflock_restore_was_editing"
+    }
+
     private val CHANNEL = "com.leaflock.app/security"
     private var methodChannel: MethodChannel? = null
     private var pendingFilePayload: Map<String, Any?>? = null
+    private var currentRestoreState: Map<String, Any?>? = null
+    private var pendingRestoreState: Map<String, Any?>? = null
     private var isDartReady = false
     private var isColdStartExternal = false
 
@@ -33,7 +46,44 @@ class MainActivity : FlutterActivity() {
             sanitized.data = null
             setIntent(sanitized)
         }
+        if (!isColdStartExternal && savedInstanceState != null && savedInstanceState.containsKey(RESTORE_KEY_NOTE_ID)) {
+            val noteId = savedInstanceState.getString(RESTORE_KEY_NOTE_ID)
+            if (!noteId.isNullOrEmpty()) {
+                pendingRestoreState = hashMapOf(
+                    "noteId" to noteId,
+                    "isLocked" to savedInstanceState.getBoolean(RESTORE_KEY_IS_LOCKED, false),
+                    "scrollOffset" to savedInstanceState.getDouble(RESTORE_KEY_SCROLL_OFFSET, 0.0),
+                    "focusedTarget" to savedInstanceState.getString(RESTORE_KEY_FOCUSED_TARGET),
+                    "checklistItemId" to savedInstanceState.getString(RESTORE_KEY_CHECKLIST_ITEM_ID),
+                    "selectionBase" to savedInstanceState.getInt(RESTORE_KEY_SELECTION_BASE, -1),
+                    "selectionExtent" to savedInstanceState.getInt(RESTORE_KEY_SELECTION_EXTENT, -1),
+                    "wasEditing" to savedInstanceState.getBoolean(RESTORE_KEY_WAS_EDITING, false)
+                )
+            }
+        }
         super.onCreate(savedInstanceState)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val state = currentRestoreState ?: return
+        val noteId = state["noteId"] as? String ?: return
+        if (noteId.isEmpty()) return
+
+        outState.putString(RESTORE_KEY_NOTE_ID, noteId)
+        outState.putBoolean(RESTORE_KEY_IS_LOCKED, state["isLocked"] as? Boolean ?: false)
+        outState.putDouble(RESTORE_KEY_SCROLL_OFFSET, (state["scrollOffset"] as? Number)?.toDouble() ?: 0.0)
+        val focusedTarget = state["focusedTarget"] as? String
+        if (focusedTarget != null) {
+            outState.putString(RESTORE_KEY_FOCUSED_TARGET, focusedTarget)
+        }
+        val checklistItemId = state["checklistItemId"] as? String
+        if (checklistItemId != null) {
+            outState.putString(RESTORE_KEY_CHECKLIST_ITEM_ID, checklistItemId)
+        }
+        outState.putInt(RESTORE_KEY_SELECTION_BASE, (state["selectionBase"] as? Number)?.toInt() ?: -1)
+        outState.putInt(RESTORE_KEY_SELECTION_EXTENT, (state["selectionExtent"] as? Number)?.toInt() ?: -1)
+        outState.putBoolean(RESTORE_KEY_WAS_EDITING, state["wasEditing"] as? Boolean ?: false)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -140,6 +190,26 @@ class MainActivity : FlutterActivity() {
                     val payload = pendingFilePayload
                     pendingFilePayload = null
                     result.success(payload)
+                }
+                "setActiveNoteRestoreState" -> {
+                    val args = call.arguments
+                    if (args is Map<*, *>) {
+                        val parsed = hashMapOf<String, Any?>()
+                        for ((k, v) in args) {
+                            if (k is String) {
+                                parsed[k] = v
+                            }
+                        }
+                        currentRestoreState = parsed
+                    } else {
+                        currentRestoreState = null
+                    }
+                    result.success(true)
+                }
+                "consumePendingNoteRestoreState" -> {
+                    val state = pendingRestoreState
+                    pendingRestoreState = null
+                    result.success(state)
                 }
                 "exitExternalViewer" -> {
                     if (isColdStartExternal) {

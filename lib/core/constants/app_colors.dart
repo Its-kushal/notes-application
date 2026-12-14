@@ -33,6 +33,10 @@ abstract final class AppColors {
   static const Color success = Color(0xFF16A34A); // Green 600
   static const Color warning = Color(0xFFD97706); // Amber 600
 
+  // Search Match Highlights
+  static const Color searchHighlightLight = Color(0x77FDE047); // Yellow 300
+  static const Color searchHighlightDark = Color(0x66F59E0B); // Amber 500
+
   // Transparent / Utility
   static const Color transparent = Colors.transparent;
   static const Color white = Colors.white;
